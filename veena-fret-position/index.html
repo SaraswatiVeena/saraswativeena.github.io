@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2024 https://github.com/viswesr -->
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interactive tool for exploring fret positions and frequencies on string instruments like veena, guitar, and other stringed instruments. Experiment with different tuning systems including Just Intonation.">
+    <meta name="keywords" content="veena tuning, fret position calculator, string instrument tuning, just intonation, equal temperament, musical instrument, frequency calculator, guitar frets, indian music, carnatic music">
+    <meta name="author" content="https://github.com/viswesr">
+    <title>Veena Fret Position Explorer</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+        }
+
+        .header-section {
+            background: linear-gradient(to bottom, #2d1a0f, #3d2a1f);
+            color: white;
+            padding: 15px 30px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-section h1 {
+            margin: 0;
+            font-size: 1.8em;
+        }
+
+        .header-section p {
+            margin: 5px 0;
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .fretboard-container {
+            width: 100%;
+            overflow-x: auto;
+            background: #2d1a0f;
+            padding: 30px 0;
+            position: relative;
+            padding-bottom: 100px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .controls-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .control-section h3 {
+            margin: 0 0 15px 0;
+            color: #2c3e50;
+            font-size: 1.1em;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .button-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .button-container button {
+            padding: 10px 20px;
+            border-radius: 6px;
+            border: none;
+            background: #3498db;
+            color: white;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .button-container button:hover {
+            background: #2980b9;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+
+        .control-group input {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .control-group input:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+
+        .highlight-text {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 3px 6px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .fretboard {
+            position: relative;
+            height: 350px;
+            min-width: 3000px;
+            z-index: 1;
+        }
+
+        .string {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            /*Steel color*/
+            background: #c0c0c0;
+        }
+
+        .nut {
+            position: absolute;
+            left: 0;
+            width: 10px;
+            height: 100%;
+            background: #555;
+            z-index: 1;
+        }
+
+        .fret-line {
+            position: absolute;
+            height: 100%;
+            width: 5px;
+            border-radius: 5px;
+            background: #cdaa5f;
+            z-index: 1;
+        }
+
+        .open-frequency {
+            position: absolute;
+            color: white;
+            left: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            background: rgba(0, 182, 21, 0.7);
+            transform: translate(-20%, 60%);
+            border-radius: 3px;
+            z-index: 2;
+        }
+
+        .freq-label {
+            position: absolute;
+            color: white;
+            font-size: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 3px;
+            border-radius: 2px;
+            transform: translate(-50%, -60%);
+            white-space: nowrap;
+            pointer-events: auto;
+            z-index: 2;
+        }
+
+        .note-label {
+            position: absolute;
+            font-size: 12px;
+            background: radial-gradient(circle at center,
+                    rgba(0, 0, 0, 0.95) 0%,
+                    rgba(0, 0, 0, 0.98) 100%);
+            padding: 0;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 2;
+            font-weight: bold;
+            text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+        }
+
+        .spacer-input {
+            position: absolute;
+            bottom: -45px;
+            transform: translateX(-50%);
+            width: 60px;
+            z-index: 3;
+            background: white;
+            border: 1px solid #999;
+            border-radius: 3px;
+            padding: 3px;
+            text-align: center;
+        }
+
+        .cents-label {
+            position: absolute;
+            bottom: -70px;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #b3b3b3;
+            z-index: 3;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+
+        .export-group {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        #exportFileName {
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 200px;
+        }
+
+        .fret-number {
+            position: absolute;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            bottom: -15px;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 2px 8px;
+            border-radius: 4px;
+            z-index: 2;
+        }
+
+        /* Add new footer styles */
+        .footer {
+            background: linear-gradient(to top, #2d1a0f, #3d2a1f);
+            color: white;
+            text-align: center;
+            padding: 15px;
+            margin-top: 30px;
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header-section">
+        <h1>Veena Fret Position Explorer</h1>
+        <p>Explore the fret positions and frequencies for a custom fretboard configuration. Start with equal temperament and
+            adjust fret positions to experiment with different tuning systems including Just Intonation and its variations. See how same note sounds on different strings and how agreable the intervals are. You can adjust scale length, position of individual frets and open string frequencies.</p>
+        <p>Click on the frequency labels to hear the sound of each note
+        to get a feel of the sound. This can also be used to explore the fret positions for other string instruments like
+        guitar, bass, ukulele, etc.</p>
+    </div>
+
+    <div class="app-container">
+        <div class="fretboard-container">
+            <div class="fretboard" id="fretboard">
+                <div class="nut"></div>
+            </div>
+        </div>
+
+        <div class="controls-panel">
+            <div class="control-section">
+                <h3>Instrument Setup</h3>
+                <div class="control-group">
+                    <label>Scale Length (mm):</label>
+                    <input type="number" id="scaleLength" value="830" min="100" step="0.1">
+                </div>
+                <div class="control-group">
+                    <label>Number of Strings:</label>
+                    <input type="number" id="stringCount" value="4" min="1" max="6" step="1">
+                </div>
+                <div class="control-group">
+                    <label>Number of Frets:</label>
+                    <input type="number" id="fretCount" value="24" min="1" max="30" step="1">
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>String Tuning</h3>
+                <div id="stringControls">
+                    <!-- String frequency inputs will be generated here -->
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>Configuration</h3>
+                <div class="export-group">
+                    <label>Save/Load Settings:</label>
+                    <input type="text" id="exportFileName" value="fretboard-parameters" placeholder="Enter filename">
+                    <button id="exportParams">Save</button>
+                    <button id="importParams">Load</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="button-container">
+            <button id="startAudio">Start Audio</button>
+            <button id="resetToDefault">Reset to Default</button>
+        </div>
+    </div>
+
+    <input type="file" id="importFile" style="display: none" accept=".json">
+
+    <script>
+
+
+        // Configuration
+        let scaleLength = 830.00;
+        let numberOfStrings = 4;
+        let numberOfFrets = 24;
+        let customFretPositions = [];
+        let strings = [];
+
+        // Default string configuration
+        const defaultStrings = [
+            { openFreq: 55.000, name: 'A' },
+            { openFreq: 73.416, name: 'D' },
+            { openFreq: 110.000, name: 'A' },
+            { openFreq: 146.832, name: 'D' }
+        ];
+
+        function initializeStrings() {
+            strings = Array(numberOfStrings).fill(null).map((_, i) => ({
+                openFreq: defaultStrings[i % defaultStrings.length].openFreq,
+                position: 60 + (i * 60), // Base position calculation
+                name: defaultStrings[i % defaultStrings.length].name
+            }));
+            updateStringControls();
+        }
+
+        function updateStringControls() {
+            const container = document.getElementById('stringControls');
+            container.innerHTML = '';
+            strings.forEach((string, i) => {
+                const div = document.createElement('div');
+                div.className = 'control-group';
+                div.innerHTML = `
+                    <label>String ${numberOfStrings - i} :</label>
+                    <input type="number" class="open-freq" value="${string.openFreq}" step="0.01">
+                `;
+                container.appendChild(div);
+            });
+
+            // Reattach event listeners
+            document.querySelectorAll('.open-freq').forEach((input, i) => {
+                input.addEventListener('input', e => {
+                    strings[i].openFreq = parseFloat(e.target.value);
+                    createFretboard();
+                });
+            });
+        }
+
+        function updateFretPositions() {
+            customFretPositions = Array.from(
+                { length: numberOfFrets + 1 },
+                (_, i) => calculateStandardFretPosition(i)
+            );
+        }
+
+        const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const NOTE_COLORS = {
+            'C': '#FF3333',     // Brighter Red
+            'C#': '#FF6600',     // Deeper Orange
+            'D': '#FFCC00',     // Golden Yellow
+            'D#': '#99CC00',     // Lime Green
+            'E': '#33CC33',     // Fresh Green
+            'F': '#00CCCC',     // Turquoise
+            'F#': '#0099FF',     // Sky Blue
+            'G': '#3366FF',     // Royal Blue
+            'G#': '#6633FF',     // Indigo
+            'A': '#CC33FF',     // Violet
+            'A#': '#FF33CC',     // Hot Pink
+            'B': '#FF3399'      // Rose
+        };
+        function frequencyToNote(freq) {
+            const A4 = 440;
+            const semitones = Math.round(12 * Math.log2(freq / A4));
+            const noteIndex = (semitones + 57) % 12; // A4 is index 9 (69 in MIDI)
+            return NOTE_NAMES[noteIndex];
+        }
+
+        // Web Audio API setup
+        let audioContext;
+        function playNote(freq) {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const gainNode = audioContext.createGain();
+
+            // Create a buffer for the harmonics
+            const bufferSize = audioContext.sampleRate; // 1 second buffer
+            const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+            const data = buffer.getChannelData(0);
+
+            // Generate harmonics for the plucked sound
+            for (let i = 0; i < bufferSize; i++) {
+                const time = i / audioContext.sampleRate;
+                // Simulate plucked sound with harmonics
+                data[i] = (0.1 * Math.sin(2 * Math.PI * freq * time) + // fundamental
+                    0.05 * Math.sin(2 * Math.PI * freq * 2 * time) + // 2nd harmonic
+                    0.04 * Math.sin(2 * Math.PI * freq * 3 * time) + // 3rd harmonic
+                    0.03 * Math.sin(2 * Math.PI * freq * 4 * time) + // 4rd harmonic
+                    0.02 * Math.sin(2 * Math.PI * freq * 5 * time) + // 5rd harmonic
+                    0.02 * Math.sin(2 * Math.PI * freq * 6 * time) + // 6rd harmonic
+                    0.02 * Math.sin(2 * Math.PI * freq * 7 * time) + // 7rd harmonic
+                    0.01 * Math.sin(2 * Math.PI * freq * 8 * time) + // 8rd harmonic
+                    0.01 * Math.sin(2 * Math.PI * freq * 9 * time) + // 9rd harmonic
+                    0.01 * Math.sin(2 * Math.PI * freq * 10 * time)) * Math.exp(-1 * time); // Decay
+            }
+
+            // Create a filter to shape the noise
+            const filter = audioContext.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 800; // Cut off low frequencies
+
+            // Connect noise to filter and then to gain
+            filter.connect(gainNode);
+
+            // Connect pluck sound to gain
+            const source = audioContext.createBufferSource();
+            source.buffer = buffer;
+            source.connect(gainNode);
+
+            // Gain node settings
+            gainNode.gain.setValueAtTime(1, audioContext.currentTime); // Increase volume
+            gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 1.0); // Fade out
+
+            // Connect gain node to destination
+            gainNode.connect(audioContext.destination);
+
+            // Start source
+            source.start();
+
+            // Stop sources after 1 second
+            source.stop(audioContext.currentTime + 1);
+        }
+
+        function calculateStandardFretPosition(fret) {
+            return scaleLength * (1.0 - Math.pow(2.0, -fret / 12.0));
+        }
+
+        function calculateCents(freq1, freq2) {
+            // Calculate cents with higher precision
+            return 1200 * Math.log2(freq2 / freq1);
+        }
+
+        function createFretboard() {
+            const fretboard = document.getElementById('fretboard');
+            fretboard.innerHTML = '<div class="nut"></div>';
+
+            // Adjust fretboard height based on number of strings
+            const stringSpacing = 60;
+            const fretboardHeight = (numberOfStrings * stringSpacing) + 60; // Add padding
+            fretboard.style.height = `${fretboardHeight}px`;
+
+            // Create strings
+            strings.forEach((string, i) => {
+                const stringLine = document.createElement('div');
+                stringLine.className = 'string';
+                string.position = stringSpacing + (i * stringSpacing); // Update string position
+                stringLine.style.top = `${string.position}px`;
+                stringLine.style.height = `${4 - (i % 4)}px`; // Keep the thickness pattern
+
+                const openLabel = document.createElement('div');
+                openLabel.className = 'open-frequency';
+                openLabel.textContent = `${string.openFreq.toFixed(2)} Hz`;
+                openLabel.style.top = `${string.position}px`;
+
+                fretboard.appendChild(stringLine);
+                fretboard.appendChild(openLabel);
+            });
+
+            // Create frets and inputs
+            customFretPositions.forEach((pos, fret) => {
+                const positionPercent = (pos / scaleLength) * 100;
+
+                // Fret line - adjust height
+                const fretLine = document.createElement('div');
+                fretLine.className = 'fret-line';
+                fretLine.style.left = `${positionPercent}%`;
+                fretLine.style.height = '100%';
+                fretboard.appendChild(fretLine);
+
+                // Add fret number (before the if block)
+                if (fret > 0) {
+                    const fretNumber = document.createElement('div');
+                    fretNumber.className = 'fret-number';
+                    fretNumber.textContent = fret;
+                    fretNumber.style.left = `${positionPercent}%`;
+
+                    // Make certain fret numbers more prominent
+                    if (fret === 12) {
+                        fretNumber.style.color = '#ffd700';  // Gold color for octave
+                        fretNumber.style.fontSize = '18px';
+                    } else if (fret % 12 === 0) {  // Octaves
+                        fretNumber.style.color = '#ffd700';
+                    } else if ([3, 5, 7, 9, 15, 17, 19, 21].includes(fret)) {  // Common fret markers
+                        fretNumber.style.color = '#c0c0c0';  // Silver color
+                    }
+                    fretboard.appendChild(fretNumber);
+
+                    // Move spacer input to bottom of last string
+                    const input = document.createElement('input');
+                    input.className = 'spacer-input';
+                    input.type = 'number';
+                    input.value = (pos - customFretPositions[fret - 1]).toFixed(2);
+                    input.min = "0.1";
+                    input.step = "0.01";
+                    input.dataset.fret = fret;
+                    input.style.left = `${positionPercent}%`;
+                    input.style.bottom = '-45px'; // Position relative to bottom
+                    input.addEventListener('input', handleFretAdjustment);
+                    fretboard.appendChild(input);
+
+                    // Move cents label to bottom
+                    const centsLabel = document.createElement('div');
+                    centsLabel.className = 'cents-label';
+                    centsLabel.style.left = `${positionPercent}%`;
+                    centsLabel.style.bottom = '-70px'; // Position relative to bottom
+
+                    // Calculate cents difference
+                    const lowestString = strings[0];
+                    const actualFreq = lowestString.openFreq * (scaleLength / (scaleLength - pos));
+                    const equalTempFreq = lowestString.openFreq * Math.pow(2, fret / 12);
+                    const cents = calculateCents(equalTempFreq, actualFreq);
+                    let centsText;
+                    if (Math.abs(cents) < 0.01) {
+                        centsText = "0.00";
+                    } else {
+                        centsText = `${cents.toFixed(2)}`;
+                    }
+                    centsLabel.textContent = `${centsText} cents`;
+                    fretboard.appendChild(centsLabel);
+                }
+
+                // Correct frequency calculation
+                strings.forEach(string => {
+                    const remainingLength = scaleLength - pos;
+                    const freq = string.openFreq * (scaleLength / remainingLength);
+
+                    // Note name
+                    const noteLabel = document.createElement('div');
+                    noteLabel.className = 'note-label';
+                    const noteName = frequencyToNote(freq);
+                    noteLabel.textContent = noteName;
+                    noteLabel.style.left = `${positionPercent}%`;
+                    noteLabel.style.top = `${string.position - 15}px`;
+                    noteLabel.style.color = NOTE_COLORS[noteName];
+                    noteLabel.style.fontWeight = 'bold';
+                    noteLabel.style.textShadow = '1px 1px 2px black';
+
+                    // Frequency value
+                    const freqLabel = document.createElement('div');
+                    freqLabel.className = 'freq-label';
+                    freqLabel.textContent = `${freq.toFixed(2)} Hz`;
+                    freqLabel.style.left = `${positionPercent}%`;
+                    freqLabel.style.top = `${string.position + 15}px`;
+                    if (fret > 12) {
+                        freqLabel.style.fontSize = '9px';  // Smaller font for higher frets
+                    }
+                    fretboard.appendChild(noteLabel);
+                    if (pos === 0) {
+                        noteLabel.style.transform = 'translate(40%, -50%)';
+                        noteLabel.style.fontWeight = 'bold';
+                        noteLabel.style.fontSize = '14px';
+                    }
+                    if (pos > 0) {
+                        fretboard.appendChild(freqLabel);
+                    }
+                });
+            });
+        }
+
+        function handleFretAdjustment(e) {
+            const fret = parseInt(e.target.dataset.fret);
+            const newSpace = parseFloat(e.target.value);
+
+            // Update current fret position
+            customFretPositions[fret] = customFretPositions[fret - 1] + newSpace;
+
+            // Maintain subsequent frets
+            for (let i = fret + 1; i < customFretPositions.length; i++) {
+                customFretPositions[i] = customFretPositions[i - 1] +
+                    (customFretPositions[i] - customFretPositions[i - 1]);
+            }
+            createFretboard();
+        }
+
+        // Event listeners
+        document.getElementById('scaleLength').addEventListener('input', e => {
+            scaleLength = parseFloat(e.target.value);
+            customFretPositions = Array.from({ length: 25 }, (_, i) => calculateStandardFretPosition(i));
+            createFretboard();
+        });
+
+        document.querySelectorAll('.open-freq').forEach((input, i) => {
+            input.addEventListener('input', e => {
+                strings[i].openFreq = parseFloat(e.target.value);
+                createFretboard();
+            });
+        });
+
+        // Add new event listeners
+        document.getElementById('stringCount').addEventListener('input', e => {
+            numberOfStrings = parseInt(e.target.value);
+            initializeStrings();
+            createFretboard();
+        });
+
+        document.getElementById('fretCount').addEventListener('input', e => {
+            numberOfFrets = parseInt(e.target.value);
+            updateFretPositions();
+            createFretboard();
+        });
+
+        // Modified initialization
+        window.onload = function () {
+            initializeStrings();
+            updateFretPositions();
+            createFretboard();
+        };
+
+        createFretboard();
+        document.addEventListener('click', e => {
+            //console.log('Element clicked:', e.target); // Log the clicked element
+            if (e.target.classList.contains('freq-label') || e.target.classList.contains('open-frequency')) {
+                const freq = parseFloat(e.target.textContent.split(' ')[0]);
+                // print the frequency to the console
+                // console.log(freq);
+                playNote(freq);
+            }
+        });
+
+        document.getElementById('startAudio').addEventListener('click', function () {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                console.log("AudioContext started");
+            } else {
+                audioContext.resume().then(() => {
+                    console.log("AudioContext resumed");
+                });
+            }
+        });
+
+        // Add reset functionality
+        function resetToDefault() {
+            // Reset scale length
+            scaleLength = 830.00;
+            document.getElementById('scaleLength').value = scaleLength;
+
+            // Reset string count
+            numberOfStrings = 4;
+            document.getElementById('stringCount').value = numberOfStrings;
+
+            // Reset fret count
+            numberOfFrets = 24;
+            document.getElementById('fretCount').value = numberOfFrets;
+
+            // Reset strings to default tuning
+            initializeStrings();
+
+            // Reset fret positions to standard equal temperament
+            updateFretPositions();
+
+            // Rebuild the fretboard
+            createFretboard();
+        }
+
+        // Add event listener for reset button
+        document.getElementById('resetToDefault').addEventListener('click', resetToDefault);
+
+        // Export/Import functionality
+        function exportParameters() {
+            const parameters = {
+                scaleLength: scaleLength,
+                numberOfStrings: numberOfStrings,
+                numberOfFrets: numberOfFrets,
+                strings: strings.map(s => ({
+                    openFreq: s.openFreq,
+                    position: s.position,
+                    name: s.name
+                })),
+                fretPositions: customFretPositions
+            };
+
+            const blob = new Blob([JSON.stringify(parameters, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            // Get filename from input, fallback to default if empty
+            const filename = document.getElementById('exportFileName').value.trim() || 'fretboard-parameters';
+            a.download = `${filename}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importParameters(file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parameters = JSON.parse(e.target.result);
+                    // Update scale length
+                    scaleLength = parameters.scaleLength;
+                    document.getElementById('scaleLength').value = scaleLength;
+                    // Update string frequencies
+                    parameters.strings.forEach((s, i) => {
+                        strings[i].openFreq = s.openFreq;
+                        document.querySelectorAll('.open-freq')[i].value = s.openFreq;
+                    });
+                    // Update fret positions
+                    customFretPositions = parameters.fretPositions;
+                    // Rebuild fretboard
+                    createFretboard();
+                } catch (error) {
+                    alert('Error loading parameters file: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Add event listeners for export/import
+        document.getElementById('exportParams').addEventListener('click', exportParameters);
+
+        document.getElementById('importParams').addEventListener('click', () => {
+            document.getElementById('importFile').click();
+        });
+
+        document.getElementById('importFile').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                importParameters(e.target.files[0]);
+            }
+        }); 
+    </script>
+    <footer class="footer">
+        Copyright © 2024 <a href="https://github.com/viswesr" style="color: #ffd700; text-decoration: none;">github.com/viswesr</a>. All rights reserved.
+    </footer>
+</body>
+
+</html>
