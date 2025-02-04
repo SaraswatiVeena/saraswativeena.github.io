@@ -207,7 +207,8 @@
             justify-content: center;
             transform: translate(-50%, -50%);
             white-space: nowrap;
-            pointer-events: none;
+            pointer-events: auto;  
+            cursor: pointer;       
             z-index: 2;
             font-weight: bold;
             text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
@@ -322,6 +323,19 @@
 
             <div class="control-section">
                 <h3>Configuration</h3>
+                <div class="control-group">
+                    <label>Note System:</label>
+                    <select id="noteSystem">
+                        <option value="western">Western (C, C#, D...)</option>
+                        <option value="carnatic">Carnatic (S, R1, G1...)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Base Note (Sa):</label>
+                    <select id="baseNote">
+                        <!-- Options will be populated from NOTE_NAMES -->
+                    </select>
+                </div>
                 <div class="export-group">
                     <label>Save/Load Settings:</label>
                     <input type="text" id="exportFileName" value="fretboard-parameters" placeholder="Enter filename">
@@ -396,6 +410,7 @@
         }
 
         const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const CARNATIC_NOTE_NAMES = ['S', 'R1', 'R2', 'G1', 'G2', 'M1', 'M2', 'P', 'D1', 'D2', 'N1', 'N2'];
         const NOTE_COLORS = {
             'C': '#FF3333',     // Brighter Red
             'C#': '#FF6600',     // Deeper Orange
@@ -410,11 +425,33 @@
             'A#': '#FF33CC',     // Hot Pink
             'B': '#FF3399'      // Rose
         };
-        function frequencyToNote(freq) {
+        let currentNoteSystem = 'western';
+        let baseNoteIndex = 2; // C is default Sa
+
+        function initializeBaseNoteSelect() {
+            const select = document.getElementById('baseNote');
+            NOTE_NAMES.forEach((note, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${note} as Sa`;
+                select.appendChild(option);
+            });
+            // set option to default value baseNoteIndex
+            select.value = baseNoteIndex;
+        }
+
+        function frequencyToNote(freq, includeColor = false) {
             const A4 = 440;
             const semitones = Math.round(12 * Math.log2(freq / A4));
             const noteIndex = (semitones + 57) % 12; // A4 is index 9 (69 in MIDI)
-            return NOTE_NAMES[noteIndex];
+            
+            if (currentNoteSystem === 'western' || includeColor) {
+                return NOTE_NAMES[noteIndex];
+            } else {
+                // Calculate Carnatic note index relative to base note
+                const carnaticIndex = (noteIndex - baseNoteIndex + 12) % 12;
+                return CARNATIC_NOTE_NAMES[carnaticIndex];
+            }
         }
 
         // Web Audio API setup
@@ -570,24 +607,29 @@
                 }
 
                 // Correct frequency calculation
-                strings.forEach(string => {
+                strings.forEach((string, i) => {
                     const remainingLength = scaleLength - pos;
                     const freq = string.openFreq * (scaleLength / remainingLength);
 
                     // Note name
                     const noteLabel = document.createElement('div');
                     noteLabel.className = 'note-label';
+                    const noteLabelId = `note-${i}-${fret}`;
+                    noteLabel.id = noteLabelId;
                     const noteName = frequencyToNote(freq);
+                    const westernName = frequencyToNote(freq, true); // Get western note for color
                     noteLabel.textContent = noteName;
                     noteLabel.style.left = `${positionPercent}%`;
                     noteLabel.style.top = `${string.position - 15}px`;
-                    noteLabel.style.color = NOTE_COLORS[noteName];
+                    noteLabel.style.color = NOTE_COLORS[westernName]; // Use western note for color
                     noteLabel.style.fontWeight = 'bold';
                     noteLabel.style.textShadow = '1px 1px 2px black';
+                    noteLabel.dataset.freq = freq.toFixed(2); // Store frequency in data attribute
 
                     // Frequency value
                     const freqLabel = document.createElement('div');
                     freqLabel.className = 'freq-label';
+                    freqLabel.id = `freq-${i}-${fret}`;
                     freqLabel.textContent = `${freq.toFixed(2)} Hz`;
                     freqLabel.style.left = `${positionPercent}%`;
                     freqLabel.style.top = `${string.position + 15}px`;
@@ -649,10 +691,21 @@
             createFretboard();
         });
 
+        document.getElementById('noteSystem').addEventListener('change', (e) => {
+            currentNoteSystem = e.target.value;
+            createFretboard();
+        });
+
+        document.getElementById('baseNote').addEventListener('change', (e) => {
+            baseNoteIndex = parseInt(e.target.value);
+            createFretboard();
+        });
+
         // Modified initialization
         window.onload = function () {
             initializeStrings();
             updateFretPositions();
+            initializeBaseNoteSelect();
             createFretboard();
         };
 
@@ -665,7 +718,18 @@
                 // console.log(freq);
                 playNote(freq);
             }
+            // playNote when note label is clicked on, use the frequency corresponding to the note label
+            if (e.target.classList.contains('note-label')) {
+                const freq = parseFloat(e.target.dataset.freq);
+                // print the frequency to the console
+                // console.log(freq);
+                playNote(freq);
+            }            
         });
+        
+
+
+
 
         document.getElementById('startAudio').addEventListener('click', function () {
             if (!audioContext) {
