@@ -457,19 +457,30 @@
 
         // Web Audio API setup
         let audioContext;
-        function playNote(freq) {
-            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            const gainNode = audioContext.createGain();
+        let lastPlayTime = 0;
+        const DEBOUNCE_TIME = 100; // ms between note plays
+        let activeNodes = [];
 
-            // Create a buffer for the harmonics
-            const bufferSize = audioContext.sampleRate; // 1 second buffer
-            const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+        function playNote(freq) {
+            const now = Date.now();
+            if (now - lastPlayTime < DEBOUNCE_TIME) return;
+            lastPlayTime = now;
+
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            // Cleanup old nodes
+            cleanupAudioNodes();
+
+            // Your existing oscillator setup code remains unchanged
+            const gainNode = audioContext.createGain();
+            const buffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
             const data = buffer.getChannelData(0);
 
             // Generate harmonics for the plucked sound
-            for (let i = 0; i < bufferSize; i++) {
+            for (let i = 0; i < buffer.length; i++) {
                 const time = i / audioContext.sampleRate;
-                // Simulate plucked sound with harmonics
                 data[i] = (0.1 * Math.sin(2 * Math.PI * freq * time) + // fundamental
                     0.05 * Math.sin(2 * Math.PI * freq * 2 * time) + // 2nd harmonic
                     0.04 * Math.sin(2 * Math.PI * freq * 3 * time) + // 3rd harmonic
@@ -507,6 +518,37 @@
 
             // Stop sources after 1 second
             source.stop(audioContext.currentTime + 1);
+
+            // After the existing audio setup, add this:
+            const nodeInfo = {
+                source: source,
+                gainNode: gainNode,
+                endTime: audioContext.currentTime + 1.0
+            };
+            activeNodes.push(nodeInfo);
+
+            // Cleanup this note after it's done
+            source.onended = () => {
+                const index = activeNodes.indexOf(nodeInfo);
+                if (index > -1) {
+                    activeNodes.splice(index, 1);
+                }
+                gainNode.disconnect();
+                source.disconnect();
+            };
+        }
+
+        // Add these new functions
+        function cleanupAudioNodes() {
+            const now = audioContext ? audioContext.currentTime : 0;
+            activeNodes = activeNodes.filter(node => {
+                if (node.endTime < now) {
+                    node.gainNode.disconnect();
+                    node.source.disconnect();
+                    return false;
+                }
+                return true;
+            });
         }
 
         function calculateStandardFretPosition(fret) {
@@ -711,26 +753,51 @@
         };
 
         createFretboard();
-        document.addEventListener('click', e => {
-            //console.log('Element clicked:', e.target); // Log the clicked element
+
+        function handleNotePlay(e) {
+            let freq;
             if (e.target.classList.contains('freq-label') || e.target.classList.contains('open-frequency')) {
-                const freq = parseFloat(e.target.textContent.split(' ')[0]);
-                // print the frequency to the console
-                // console.log(freq);
+                freq = parseFloat(e.target.textContent.split(' ')[0]);
+            } else if (e.target.classList.contains('note-label')) {
+                freq = parseFloat(e.target.dataset.freq);
+            }
+            
+            if (freq) {
+                e.preventDefault(); // Prevent double triggers
                 playNote(freq);
             }
-            // playNote when note label is clicked on, use the frequency corresponding to the note label
-            if (e.target.classList.contains('note-label')) {
-                const freq = parseFloat(e.target.dataset.freq);
-                // print the frequency to the console
-                // console.log(freq);
-                playNote(freq);
-            }            
+        }
+
+        document.addEventListener('click', handleNotePlay);
+        document.addEventListener('touchstart', handleNotePlay, {passive: false});
+
+        document.getElementById('startAudio').addEventListener('click', function() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            audioContext.resume().then(() => {
+                console.log("AudioContext ready");
+                // Play a silent note to initialize audio on mobile
+                const silent = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+                silent.connect(gain);
+                gain.connect(audioContext.destination);
+                silent.start();
+                silent.stop(audioContext.currentTime + 0.001);
+            });
         });
-        
 
-
-
+        // Add cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (audioContext) {
+                activeNodes.forEach(node => {
+                    node.gainNode.disconnect();
+                    node.source.disconnect();
+                });
+                audioContext.close();
+            }
+        });
 
         document.getElementById('startAudio').addEventListener('click', function () {
             if (!audioContext) {
