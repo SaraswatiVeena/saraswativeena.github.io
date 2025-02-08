@@ -5,11 +5,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="title" content="Veena Fret Position and Height Explorer">
     <meta name="description" content="Interactive tool for exploring fret positions and frequencies on string instruments like veena, guitar, and other stringed instruments. Experiment with different tuning systems including Just Intonation.">
     <meta name="keywords" content="veena tuning, fret position calculator, string instrument tuning, just intonation, equal temperament, musical instrument, frequency calculator, guitar frets, indian music, carnatic music">
     <meta name="author" content="https://github.com/viswesr">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4147666096923951" crossorigin="anonymous"></script>
-    <title>Veena Fret Position Explorer</title>
+    <title>Veena Fret Position and Height Explorer</title>
     <style>
         body {
             margin: 0;
@@ -71,6 +72,41 @@
             padding: 20px;
             border-radius: 8px;
             border: 1px solid #e9ecef;
+        }
+        
+        /* Add new styles for side view */
+        .side-view-container {
+            width: 100%;
+            height: 520px;  /* Slightly reduced */
+            background: white;
+            padding: 0;    /* Remove all padding */
+            margin-top: 20px;
+            position: relative;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            overflow-x: auto;  /* Make container scrollable */
+            overflow-y: hidden;
+            position: relative;  /* Ensure this is set for absolute positioning of inputs */
+        }
+
+        .side-view {
+            width: 100%;
+            height: 100%;
+            padding: 0;   /* Remove padding */
+            display: block; /* Change from flex to block */
+        }
+
+        .side-view svg {
+            width: 5200px;  /* Updated from 3000px to 5200px */
+            height: 100%;
+            overflow: visible;
+            display: block;
+        }
+
+        .dimension-text {
+            fill: #ffffff;
+            font-size: 12px;
+            font-family: Arial, sans-serif;
         }
 
         .control-section h3 {
@@ -221,7 +257,9 @@
             position: absolute;
             bottom: -45px;
             transform: translateX(-50%);
-            width: 60px;
+            width: 75px; /* Wider to accommodate more digits */
+            font-family: monospace;
+            font-size: 11px;
             z-index: 3;
             background: white;
             border: 1px solid #999;
@@ -278,23 +316,226 @@
             font-size: 0.9em;
             opacity: 0.9;
         }
+
+        /* Base SVG styles */
+        svg {
+            overflow: visible;
+            display: block;
+        }
+
+        svg text {
+            font-family: monospace;
+            font-size: 12px;
+            paint-order: stroke;
+            stroke: #ffffff;
+            stroke-width: 0;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* SVG Group styles */
+        .lines-group {
+            z-index: 1;
+        }
+
+        .labels-group {
+            z-index: 10;
+        }
+
+        /* Line styles */
+        .side-base {
+            stroke: #cdaa5f;
+            stroke-width: 2;
+            z-index: 4;
+        }
+
+        .side-nut, .side-bridge {
+            stroke: #333;
+            stroke-width: 3;
+            z-index: 8;
+        }
+
+        .side-string {
+            stroke: #666;
+            stroke-width: 0.25;
+            z-index: 7;
+        }
+
+        .side-fret-line {
+            stroke: #cdaa5f;
+            stroke-width: 2;
+            z-index: 6;
+        }
+
+        .side-connecting-line {
+            stroke: #999;
+            stroke-width: 0.50;
+            opacity: 0.8;
+            z-index: 5;
+        }
+
+        /* Label styles */
+        .segment-label {
+            fill: #333;
+            font-size: 12px;
+            font-family: monospace;
+            text-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
+            z-index: 20;
+            paint-order: stroke;
+            dominant-baseline: auto; /* Change from hanging to auto */
+        }
+
+        .height-label {
+            fill: #333;
+            font-size: 12px;
+            font-family: monospace;
+            text-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
+            z-index: 20;
+            paint-order: stroke;
+        }
+
+        .delta-label {
+            fill: #e91e63;
+            font-size: 11px; /* Smaller font */
+            font-family: monospace;
+            paint-order: stroke;
+            text-anchor: end; /* Right-align text */
+            z-index: 20;
+        }
+
+        .string-distance-label {
+            fill: #ffaa00;
+            font-size: 10px;
+            font-weight: bold;
+            font-family: monospace;
+            text-shadow: 1px 1px 2px black;
+            z-index: 20;
+            paint-order: stroke;
+        }
+
+        /* Input control styles */
+        .fret-height-input {
+            position: absolute;
+            width: 65px; /* Wider to accommodate more digits */
+            font-size: 10px; /* Slightly smaller to fit more digits */
+            padding: 2px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #666;
+            border-radius: 2px;
+            color: #000;
+            text-align: center;
+            bottom: 55px;
+            z-index: 1000;
+            font-family: monospace; /* Better alignment of numbers */
+            /*Rotate 90deg*/
+            transform:   translateX(5%) translateY(-5%);
+
+        }
+
+        .side-arc {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        /* Add magnifier styles to the existing style section */
+        .magnifier {
+            position: fixed; /* Changed from absolute to fixed */
+            width: 200px;
+            height: 200px;
+            border: 2px solid #333;
+            border-radius: 50%;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+            z-index: 9999; /* Increased z-index */
+            overflow: hidden;
+            background: white;
+            transform: translate(-50%, -50%);
+        }
+
+        .magnifier-toggle {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            background: #fff;
+            border: 2px solid #333;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .magnifier-toggle:hover {
+            background: #f0f0f0;
+        }
+
+        .magnifier-toggle svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .magnifier-active {
+            cursor: none;
+        }
     </style>
 </head>
 
 <body>
     <div class="header-section">
-        <h1>Veena Fret Position Explorer</h1>
-        <p>Explore the fret positions and frequencies for a custom fretboard configuration. Start with equal temperament and
+        <h1>Veena Fret Position and Height Explorer</h1>
+        <p>Explore the fret positions and frequencies for a veena fretboard configuration. Start with Equal Temperament and
             adjust fret positions to experiment with different tuning systems including Just Intonation and its variations. See how same note sounds on different strings and how agreable the intervals are. You can adjust scale length, position of individual frets and open string frequencies.</p>
         <p>Click on the frequency labels to hear the sound of each note
         to get a feel of the sound. This can also be used to explore the fret positions for other string instruments like
         guitar, bass, ukulele, etc.</p>
+        <p>Adjust the fret heights and see how much gap is needed between strings to avoid buzzing.</p>
     </div>
-
     <div class="app-container">
+        <h3>Fretboard View - Explore fret positions and frequencies</h3>
         <div class="fretboard-container">
             <div class="fretboard" id="fretboard">
                 <div class="nut"></div>
+            </div>
+        </div>
+
+        <h3>Fretboard Height Profile - Analyze and adjust fret heights</h3>
+         <!-- Add side view container after fretboard container -->
+        <div class="side-view-container">
+            <div class="side-view">
+                <svg id="sideViewSvg" 
+                     xmlns="http://www.w3.org/2000/svg"
+                     width="5200"
+                     height="520"
+                     viewBox="0 0 5200 520"
+                     preserveAspectRatio="xMinYMin">
+                    <defs>
+                        <filter id="textShadow">
+                            <feDropShadow dx="1" dy="1" stdDeviation="1" flood-opacity="0.5"/>
+                        </filter>
+                        <marker id="dot" viewBox="0 0 10 10" refX="5" refY="5"
+                                markerWidth="3" markerHeight="3">
+                            <circle cx="5" cy="5" r="4" fill="#999"/>
+                        </marker>
+                    </defs>
+                    <g id="sideViewGroup">
+                        <g id="linesGroup" class="lines-group"></g>
+                        <g id="labelsGroup" class="labels-group"></g>
+                    </g>
+                </svg>
+                <div class="magnifier"></div>
+                <button class="magnifier-toggle" title="Toggle Magnifier">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        <line x1="11" y1="8" x2="11" y2="14"/>
+                        <line x1="8" y1="11" x2="14" y2="11"/>
+                    </svg>
+                </button>
             </div>
         </div>
 
@@ -303,7 +544,15 @@
                 <h3>Instrument Setup</h3>
                 <div class="control-group">
                     <label>Scale Length (mm):</label>
-                    <input type="number" id="scaleLength" value="830" min="100" step="0.1">
+                    <input type="number" id="scaleLength" value="855" min="100" step="0.1">
+                </div>
+                <div class="control-group">
+                    <label>Nut Height (mm):</label>
+                    <input type="number" id="nutHeight" value="21" min="1" step="0.1">
+                </div>
+                <div class="control-group">
+                    <label>Bridge Height (mm):</label>
+                    <input type="number" id="bridgeHeight" value="34" min="1" step="0.1">
                 </div>
                 <div class="control-group">
                     <label>Number of Strings:</label>
@@ -358,11 +607,14 @@
 
 
         // Configuration
-        let scaleLength = 830.00;
+        let scaleLength = 855.00;
         let numberOfStrings = 4;
         let numberOfFrets = 24;
         let customFretPositions = [];
         let strings = [];
+        let nutHeight = 21;
+        let bridgeHeight = 34;
+        let fretHeights = [];
 
         // Default string configuration
         const defaultStrings = [
@@ -552,7 +804,7 @@
         }
 
         function calculateStandardFretPosition(fret) {
-            return scaleLength * (1.0 - Math.pow(2.0, -fret / 12.0));
+            return Number((scaleLength * (1.0 - Math.pow(2.0, -fret / 12.0))).toFixed(4));
         }
 
         function calculateCents(freq1, freq2) {
@@ -705,6 +957,272 @@
                     (customFretPositions[i] - customFretPositions[i - 1]);
             }
             createFretboard();
+            updateSideView(); // Add this line to update side view
+        }
+
+        // Add new function to update side view
+        function updateSideView() {
+            document.querySelectorAll('.fret-height-input').forEach(el => el.remove());
+            
+            const container = document.querySelector('.side-view-container');
+            const svg = document.getElementById('sideViewSvg');
+            const margin = 50;
+            
+            const svgWidth = 5200;  // Updated from 3000 to 5200
+            const svgHeight = 520;
+            
+            if (!fretHeights.length) {
+                initializeFretHeights();
+            }
+            
+            const scale = (svgHeight - margin) / Math.max(bridgeHeight, nutHeight) * 0.9;
+            const baseY = svgHeight - margin;
+            const startX = margin;
+            const endX = svgWidth - margin;
+            
+            const linesGroup = document.getElementById('linesGroup');
+            const labelsGroup = document.getElementById('labelsGroup');
+            linesGroup.innerHTML = '';
+            labelsGroup.innerHTML = '';
+
+            // Draw baseline and reference lines
+            drawLine(linesGroup, startX, baseY, endX, baseY, 'side-base');
+            
+            const nutTopY = baseY - (nutHeight * scale);
+            const bridgeTopY = baseY - (bridgeHeight * scale);
+            
+            drawLine(linesGroup, startX, baseY, startX, nutTopY, 'side-nut');
+            drawLine(linesGroup, endX, baseY, endX, bridgeTopY, 'side-bridge');
+            drawLine(linesGroup, startX, nutTopY, endX, bridgeTopY, 'side-string');
+
+            let prevX = startX;
+            let prevY = nutTopY;
+            let prevHeight = nutHeight;
+
+            // Draw each fret line
+            customFretPositions.forEach((pos, index) => {
+                if (index === 0) return;
+
+                const x = startX + (endX - startX) * (pos / scaleLength);
+                const height = fretHeights[index];
+                const y = baseY - (height * scale);
+
+                // Calculate intersection with main string line
+                const stringY = getIntersectionHeight(x, startX, endX, nutTopY, bridgeTopY);
+                
+                // Calculate intersection with previous segment's connecting line
+                const connectingY = getIntersectionHeight(x, prevX, endX, prevY, bridgeTopY);
+
+                // Draw the fret line and connecting line
+                drawLine(linesGroup, x, baseY, x, y, 'side-fret-line');
+                drawLine(linesGroup, x, y, endX, bridgeTopY, 'side-connecting-line');
+
+                // Add segment measurement (including from nut to first fret)
+                const segmentLength = (pos - (index === 1 ? 0 : customFretPositions[index - 1])).toFixed(4);
+                
+                // Calculate Y position for segment label to match fret spacing
+                const stringLineY = getIntersectionHeight((prevX + x) / 2, startX, endX, nutTopY, bridgeTopY);
+                
+                addText(labelsGroup,
+                    (prevX + x) / 2,
+                    stringLineY - 20, // Position above the string line
+                    `${segmentLength}`,
+                    'segment-label'
+                );
+
+                // Add delta measurements stacked on the left
+                const delta1 = stringY - y;    // Distance from main string
+                const delta2 = connectingY - y; // Distance from connecting line
+
+                // Add delta measurements with corrected values
+                addText(labelsGroup,
+                    x - 15,
+                    y - 45,
+                    `Δ₁${getDelta(delta1)}`,
+                    'delta-label',
+                    -45
+                );
+
+                addText(labelsGroup,
+                    x - 15,
+                    y - 30,
+                    `Δ₂${getDelta(delta2)}`,
+                    'delta-label',
+                    -45
+                );
+
+                // Add height label
+                addRotatedText(labelsGroup,
+                    x + 15,
+                    (y + baseY) / 2,
+                    `${height.toFixed(3)}`,  // 3 decimal places
+                    'height-label'
+                );
+
+                // Add height input with smaller step
+                addHeightInput(container, x, height, index);
+
+                // Update previous point for next iteration
+                prevX = x;
+                prevY = y;
+                prevHeight = height;
+            });
+
+            // Draw arcs between successive fret points
+            prevX = startX;
+            prevY = nutTopY;
+
+            customFretPositions.forEach((pos, index) => {
+                if (index === 0) return;
+
+                const x = startX + (endX - startX) * (pos / scaleLength);
+                const y = baseY - (fretHeights[index] * scale);
+
+                // Draw arc between current and previous points
+                drawArc(linesGroup, prevX, prevY, x, y, 'side-arc');
+
+                prevX = x;
+                prevY = y;
+            });
+        }
+
+        // Helper functions
+        function drawLine(group, x1, y1, x2, y2, className) {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('class', className);
+            line.setAttribute('x1', x1);
+            line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2);
+            line.setAttribute('y2', y2);
+            group.appendChild(line);
+            return line;
+        }
+
+        function addText(group, x, y, text, className, rotation = 0) {
+            const textElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            textElement.setAttribute('class', className);
+            textElement.setAttribute('x', x);
+            textElement.setAttribute('y', y);
+            textElement.style.dominantBaseline = 'middle';
+            textElement.style.textAnchor = 'middle';
+            textElement.setAttribute('filter', 'url(#textShadow)');
+            
+            if (rotation !== 0) {
+                textElement.setAttribute('transform', `rotate(${rotation} ${x} ${y})`);
+            }
+            
+            // Format numbers in the text with appropriate precision
+            if (text.includes('mm')) {
+                const value = parseFloat(text);
+                if (!isNaN(value)) {
+                    text = value.toFixed(4) + 'mm';
+                }
+            }
+            
+            textElement.textContent = text;
+            group.appendChild(textElement);
+            return textElement;
+        }
+
+        function addRotatedText(group, x, y, text, className) {
+            const textElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            textElement.setAttribute('class', className);
+            textElement.setAttribute('x', x);
+            textElement.setAttribute('y', y);
+            textElement.style.dominantBaseline = 'middle';
+            textElement.style.textAnchor = 'start';
+            textElement.setAttribute('filter', 'url(#textShadow)');
+            textElement.setAttribute('transform', `rotate(-90 ${x} ${y})`);
+            
+            textElement.textContent = text;
+            group.appendChild(textElement);
+            return textElement;
+        }
+
+        function addHeightInput(container, x, height, index) {
+            console.log(`Creating height input for fret ${index} with current height ${height}mm`);
+            // Add the fret label
+            const label = document.createElement('div');
+            label.style.position = 'absolute';
+            label.style.left = `${x}px`;
+            label.style.bottom = '75px';
+            label.style.fontSize = '12px';
+            label.style.color = '#000';
+            label.style.fontWeight = 'bold';
+            label.style.transform = 'translateX(30%)';
+            label.textContent = index.toString();
+            container.appendChild(label);
+
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.className = 'fret-height-input';
+            input.value = height.toFixed(3); // 3 decimal places
+            input.min = Math.min(nutHeight, bridgeHeight);
+            input.max = Math.max(nutHeight, bridgeHeight) * 1.5;
+            input.step = '0.001'; // Smaller step for more precise control
+            input.dataset.fretIndex = index;
+            input.style.left = `${x}px`;
+            input.style.bottom = '55px';
+            
+            // Add input event listener with immediate validation
+            input.addEventListener('input', function(e) {
+            const newHeight = parseFloat(e.target.value);
+            if (!isNaN(newHeight) && newHeight >= input.min && newHeight <= input.max) {
+                console.log(`Updating fret ${index} height from ${fretHeights[index]}mm to ${newHeight}mm`);
+                fretHeights[index] = newHeight;
+                updateSideView();
+            }
+            });
+            
+            container.appendChild(input);
+        }
+
+        // Add new function to initialize fret heights
+        function initializeFretHeights() {
+            console.log('Initializing fret heights...');
+            fretHeights = Array(numberOfFrets + 1).fill(0).map((_, i) => {
+                if (i === 0) return nutHeight;
+                
+                // Calculate linear interpolation between nut and bridge height
+                const ratio = customFretPositions[i] / scaleLength;
+                const height = nutHeight + (bridgeHeight - nutHeight) * ratio;
+                console.log(`Fret ${i}: pos=${customFretPositions[i]}mm, ratio=${ratio}, height=${height}mm`);
+                return height;
+            });
+        }
+
+        // Add handler for fret height changes
+        function handleFretHeightChange(e) {
+            const index = parseInt(e.target.dataset.fretIndex);
+            const newHeight = parseFloat(e.target.value);
+            console.log('Changing height for fret', index, 'to', newHeight);
+            
+            if (isNaN(newHeight)) {
+                console.error('Invalid height value');
+                return;
+            }
+            
+            // Update height in the fretHeights array
+            fretHeights[index] = newHeight;
+            console.log('Updated fretHeights array:', fretHeights);
+            
+            // Force complete redraw
+            updateSideView();
+        }
+
+        // Add function to calculate distance between points
+        function getDistance(x1, y1, x2, y2) {
+            return Number(Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2)).toFixed(4));
+        }
+
+        // Add function to calculate delta (difference) between points
+        function getDelta(diff) {
+            // Invert the difference (positive means fret is below the line)
+            const invertedDiff = -diff;
+            // Only show minus sign for negative values, and not for zero
+            return Math.abs(invertedDiff) < 0.001 ? "0.000" : 
+                   invertedDiff < 0 ? invertedDiff.toFixed(3) : 
+                   invertedDiff.toFixed(3);
         }
 
         // Event listeners
@@ -712,6 +1230,7 @@
             scaleLength = parseFloat(e.target.value);
             customFretPositions = Array.from({ length: 25 }, (_, i) => calculateStandardFretPosition(i));
             createFretboard();
+            updateSideView();
         });
 
         document.querySelectorAll('.open-freq').forEach((input, i) => {
@@ -744,12 +1263,24 @@
             createFretboard();
         });
 
+        document.getElementById('nutHeight').addEventListener('input', e => {
+            nutHeight = parseFloat(e.target.value);
+            updateSideView();
+        });
+
+        document.getElementById('bridgeHeight').addEventListener('input', e => {
+            bridgeHeight = parseFloat(e.target.value);
+            updateSideView();
+        });
+
         // Modified initialization
         window.onload = function () {
             initializeStrings();
             updateFretPositions();
             initializeBaseNoteSelect();
+            initializeFretHeights();
             createFretboard();
+            updateSideView();
         };
 
         createFretboard();
@@ -813,7 +1344,7 @@
         // Add reset functionality
         function resetToDefault() {
             // Reset scale length
-            scaleLength = 830.00;
+            scaleLength = 855.00;
             document.getElementById('scaleLength').value = scaleLength;
 
             // Reset string count
@@ -830,8 +1361,16 @@
             // Reset fret positions to standard equal temperament
             updateFretPositions();
 
+            // Reset nut and bridge height
+            nutHeight = 21;
+            bridgeHeight = 34;
+            document.getElementById('nutHeight').value = nutHeight;
+            document.getElementById('bridgeHeight').value = bridgeHeight;
+
             // Rebuild the fretboard
             createFretboard();
+            initializeFretHeights();
+            updateSideView();
         }
 
         // Add event listener for reset button
@@ -841,6 +1380,8 @@
         function exportParameters() {
             const parameters = {
                 scaleLength: scaleLength,
+                nutHeight: nutHeight,
+                bridgeHeight: bridgeHeight,
                 numberOfStrings: numberOfStrings,
                 numberOfFrets: numberOfFrets,
                 strings: strings.map(s => ({
@@ -848,7 +1389,8 @@
                     position: s.position,
                     name: s.name
                 })),
-                fretPositions: customFretPositions
+                fretPositions: customFretPositions,
+                fretHeights: fretHeights
             };
 
             const blob = new Blob([JSON.stringify(parameters, null, 2)], { type: 'application/json' });
@@ -873,6 +1415,11 @@
                     // Update scale length
                     scaleLength = parameters.scaleLength;
                     document.getElementById('scaleLength').value = scaleLength;
+                    // Update nut and bridge height
+                    nutHeight = parameters.nutHeight;
+                    bridgeHeight = parameters.bridgeHeight;
+                    document.getElementById('nutHeight').value = nutHeight;
+                    document.getElementById('bridgeHeight').value = bridgeHeight;
                     // Update string frequencies
                     parameters.strings.forEach((s, i) => {
                         strings[i].openFreq = s.openFreq;
@@ -880,8 +1427,11 @@
                     });
                     // Update fret positions
                     customFretPositions = parameters.fretPositions;
+                    // Update fret heights
+                    fretHeights = parameters.fretHeights || initializeFretHeights();
                     // Rebuild fretboard
                     createFretboard();
+                    updateSideView();
                 } catch (error) {
                     alert('Error loading parameters file: ' + error.message);
                 }
@@ -901,6 +1451,115 @@
                 importParameters(e.target.files[0]);
             }
         }); 
+
+        // Add window resize handler to maintain proportions
+        window.addEventListener('resize', () => {
+            // Wait for browser to finish resizing
+            clearTimeout(window.resizeTimeout);
+            window.resizeTimeout = setTimeout(() => {
+                updateSideView();
+            }, 250);
+        });
+
+        // Add new function to calculate height at any point along the reference line
+        function calculateReferenceHeight(ratio) {
+            const height = nutHeight + (bridgeHeight - nutHeight) * ratio;
+            console.log(`Calculating reference height at ratio ${ratio}: ${height}mm`);
+            return height;
+        }
+
+        function getBaseSegmentLength(x1, y1, x2, y2) {
+            // Calculate base (horizontal) segment length using Pythagorean theorem
+            const stringLength = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+            const heightDiff = Math.abs(y2 - y1);
+            return Math.sqrt(stringLength * stringLength - heightDiff * heightDiff);
+        }
+
+        function getIntersectionHeight(x, startX, endX, startY, endY) {
+            // Calculate height where vertical line at x intersects string line
+            const ratio = (x - startX) / (endX - startX);
+            return Number((startY + (endY - startY) * ratio).toFixed(4));
+        }
+
+        function drawArc(group, x1, y1, x2, y2, className) {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('class', className);
+            
+            // Offset points 2 units down from the fret tops
+            const offset = 2;
+            const startY = y1 + offset;
+            const endY = y2 + offset;
+            
+            // Calculate control point for downward arc with increased radius
+            const midX = (x1 + x2) / 2;
+            const midY = Math.max(startY, endY) + Math.abs(x2 - x1) * 0.25;
+            
+            const d = `M ${x1} ${startY} Q ${midX} ${midY} ${x2} ${endY}`;
+            path.setAttribute('d', d);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', '#000');
+            path.setAttribute('stroke-width', '4.0');
+            path.setAttribute('marker-mid', 'url(#dot)');
+            
+            group.appendChild(path);
+            return path;
+        }
+
+        // Add magnifier functionality
+        let magnifierActive = false;
+        const magnifier = document.querySelector('.magnifier');
+        const sideView = document.querySelector('.side-view');
+        const magnifierToggle = document.querySelector('.magnifier-toggle');
+        const svg = document.getElementById('sideViewSvg');
+
+        magnifierToggle.addEventListener('click', () => {
+            magnifierActive = !magnifierActive;
+            magnifierToggle.style.background = magnifierActive ? '#e0e0e0' : '#fff';
+            sideView.classList.toggle('magnifier-active');
+            if (!magnifierActive) {
+                magnifier.style.display = 'none';
+            }
+        });
+
+        sideView.addEventListener('mousemove', (e) => {
+            if (!magnifierActive) return;
+            
+            // Get mouse position relative to viewport
+            const x = e.clientX;
+            const y = e.clientY;
+            
+            // Show magnifier at mouse position
+            magnifier.style.display = 'block';
+            magnifier.style.left = `${x}px`;
+            magnifier.style.top = `${y}px`;
+            
+            // Clone and scale the SVG for magnification (increased from 2 to 4)
+            const svgClone = svg.cloneNode(true);
+            svgClone.style.transform = 'scale(4)'; // Changed from scale(2) to scale(4)
+            svgClone.style.transformOrigin = 'top left';
+            
+            // Clear previous content and add scaled SVG
+            magnifier.innerHTML = '';
+            magnifier.appendChild(svgClone);
+            
+            // Calculate the visible area in the magnifier
+            const rect = svg.getBoundingClientRect();
+            const svgX = e.clientX - rect.left;
+            const svgY = e.clientY - rect.top;
+            
+            // Adjust viewBox for higher magnification
+            const magWidth = 200;
+            const magHeight = 200;
+            const viewBoxWidth = magWidth / 4;  // Changed from /2 to /4 to match scale
+            const viewBoxHeight = magHeight / 4; // Changed from /2 to /4 to match scale
+            
+            svgClone.setAttribute('viewBox', 
+                `${svgX - viewBoxWidth/2} ${svgY - viewBoxHeight/2} ${viewBoxWidth} ${viewBoxHeight}`);
+        });
+
+        sideView.addEventListener('mouseleave', () => {
+            magnifier.style.display = 'none';
+        });
     </script>
     <footer class="footer">
         <nav>
