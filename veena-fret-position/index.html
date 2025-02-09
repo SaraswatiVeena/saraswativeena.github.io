@@ -73,30 +73,29 @@
             border: 1px solid #e9ecef;
         }
         
-        /* Add new styles for side view */
         .side-view-container {
             width: 100%;
-            height: 520px;  /* Slightly reduced */
+            height: 520px;  
             background: white;
-            padding: 0;    /* Remove all padding */
+            padding: 0;
             margin-top: 20px;
             position: relative;
             border-radius: 8px;
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-            overflow-x: auto;  /* Make container scrollable */
+            overflow-x: auto;
             overflow-y: hidden;
-            position: relative;  /* Ensure this is set for absolute positioning of inputs */
+            position: relative;
         }
 
         .side-view {
             width: 100%;
             height: 100%;
-            padding: 0;   /* Remove padding */
-            display: block; /* Change from flex to block */
+            padding: 0;
+            display: block;
         }
 
         .side-view svg {
-            width: 5200px;  /* Updated from 3000px to 5200px */
+            width: 5200px;
             height: 100%;
             overflow: visible;
             display: block;
@@ -181,7 +180,6 @@
             position: absolute;
             width: 100%;
             height: 2px;
-            /*Steel color*/
             background: #c0c0c0;
         }
 
@@ -256,7 +254,7 @@
             position: absolute;
             bottom: -45px;
             transform: translateX(-50%);
-            width: 75px; /* Wider to accommodate more digits */
+            width: 75px;
             font-family: monospace;
             font-size: 11px;
             z-index: 3;
@@ -305,7 +303,6 @@
             z-index: 2;
         }
 
-        /* Add new footer styles */
         .footer {
             background: linear-gradient(to top, #2d1a0f, #3d2a1f);
             color: white;
@@ -316,7 +313,6 @@
             opacity: 0.9;
         }
 
-        /* Base SVG styles */
         svg {
             overflow: visible;
             display: block;
@@ -332,7 +328,6 @@
             stroke-linejoin: round;
         }
 
-        /* SVG Group styles */
         .lines-group {
             z-index: 1;
         }
@@ -341,7 +336,6 @@
             z-index: 10;
         }
 
-        /* Line styles */
         .side-base {
             stroke: #cdaa5f;
             stroke-width: 2;
@@ -379,7 +373,6 @@
             z-index: 5;
         }
 
-        /* Label styles */
         .segment-label {
             fill: #333;
             font-size: 12px;
@@ -387,7 +380,7 @@
             text-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
             z-index: 20;
             paint-order: stroke;
-            dominant-baseline: auto; /* Change from hanging to auto */
+            dominant-baseline: auto; 
         }
 
         .height-label {
@@ -401,10 +394,10 @@
 
         .delta-label {
             fill: #e91e63;
-            font-size: 11px; /* Smaller font */
+            font-size: 11px;
             font-family: monospace;
             paint-order: stroke;
-            text-anchor: end; /* Right-align text */
+            text-anchor: end;
             z-index: 20;
         }
 
@@ -417,12 +410,11 @@
             z-index: 20;
             paint-order: stroke;
         }
-
-        /* Input control styles */
+        
         .fret-height-input {
             position: absolute;
-            width: 65px; /* Wider to accommodate more digits */
-            font-size: 10px; /* Slightly smaller to fit more digits */
+            width: 65px;
+            font-size: 10px;
             padding: 2px;
             background: rgba(255, 255, 255, 0.95);
             border: 1px solid #666;
@@ -431,8 +423,7 @@
             text-align: center;
             bottom: 55px;
             z-index: 1000;
-            font-family: monospace; /* Better alignment of numbers */
-            /*Rotate 90deg*/
+            font-family: monospace;
             transform:   translateX(5%) translateY(-5%);
 
         }
@@ -442,9 +433,8 @@
             pointer-events: none;
         }
 
-        /* Add magnifier styles to the existing style section */
         .magnifier {
-            position: fixed; /* Changed from absolute to fixed */
+            position: fixed;
             width: 200px;
             height: 200px;
             border: 2px solid #333;
@@ -452,7 +442,7 @@
             pointer-events: none;
             display: none;
             box-shadow: 0 0 10px rgba(0,0,0,0.3);
-            z-index: 9999; /* Increased z-index */
+            z-index: 9999;
             overflow: hidden;
             background: white;
             transform: translate(-50%, -50%);
@@ -498,13 +488,38 @@
             dominant-baseline: hanging;
         }
 
-        /* Add new styles for fret labels */
         .fret-label {
             position: absolute;
             font-size: 12px;
             color: #000;
             font-weight: bold;
             transform: translateX(30%);
+        }
+
+        .line-toggle {
+            position: absolute;
+            top: 60px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            background: #fff;
+            border: 2px solid #333;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .line-toggle:hover {
+            background: #f0f0f0;
+        }
+
+        .line-toggle svg {
+            width: 24px;
+            height: 24px;
         }
     </style>
 </head>
@@ -528,7 +543,6 @@
         </div>
 
         <h3>Fretboard Height Profile - Analyze and adjust fret heights</h3>
-         <!-- Add side view container after fretboard container -->
         <div class="side-view-container">
             <div class="side-view">
                 <svg id="sideViewSvg" 
@@ -572,6 +586,15 @@
                         <line x1="8" y1="11" x2="14" y2="11"/>
                     </svg>
                 </button>
+                <button class="line-toggle" title="Toggle Fret Lines">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path class="eye-open" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle class="eye-open" cx="12" cy="12" r="3"/>
+                        <path class="eye-closed" d="M2 2l20 20" style="display: none"/>
+                        <path class="eye-closed" d="M6.343 6.343C3.617 8.268 2 12 2 12s4 8 10 8c2.604 0 4.892-1.125 6.657-2.343" style="display: none"/>
+                        <path class="eye-closed" d="M17.657 17.657C20.383 15.732 22 12 22 12s-4-8-10-8c-2.604 0-4.892 1.125-6.657 2.343" style="display: none"/>
+                    </svg>
+                </button>
             </div>
         </div>
 
@@ -603,7 +626,6 @@
             <div class="control-section">
                 <h3>String Tuning</h3>
                 <div id="stringControls">
-                    <!-- String frequency inputs will be generated here -->
                 </div>
             </div>
 
@@ -651,6 +673,7 @@
         let nutHeight = 21;
         let bridgeHeight = 34;
         let fretHeights = [];
+        let showFretLines = true;
 
         // Default string configuration
         const defaultStrings = [
@@ -1155,6 +1178,10 @@
             // Change marker-start to marker-end for fret lines
             if (className === 'side-fret-line') {
                 line.setAttribute('marker-end', 'url(#fretTop)');
+                line.style.display = showFretLines ? '' : 'none';
+            }
+            if (className === 'side-connecting-line') {
+                line.style.display = showFretLines ? '' : 'none';
             }
             group.appendChild(line);
             return line;
@@ -1625,6 +1652,30 @@
         sideView.addEventListener('mouseleave', () => {
             magnifier.style.display = 'none';
         });
+
+        // Add line toggle functionality
+        function toggleFretLines() {
+            showFretLines = !showFretLines;
+            const lines = document.querySelectorAll('.side-fret-line, .side-connecting-line');
+            const eyeOpen = document.querySelectorAll('.eye-open');
+            const eyeClosed = document.querySelectorAll('.eye-closed');
+            
+            lines.forEach(line => {
+                line.style.display = showFretLines ? '' : 'none';
+            });
+            
+            eyeOpen.forEach(path => {
+                path.style.display = showFretLines ? '' : 'none';
+            });
+            
+            eyeClosed.forEach(path => {
+                path.style.display = showFretLines ? 'none' : '';
+            });
+            
+            document.querySelector('.line-toggle').style.background = showFretLines ? '#fff' : '#e0e0e0';
+        }
+
+        document.querySelector('.line-toggle').addEventListener('click', toggleFretLines);
     </script>
     <footer class="footer">
         <nav>
