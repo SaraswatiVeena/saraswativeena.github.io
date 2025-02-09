@@ -360,6 +360,12 @@
             z-index: 7;
         }
 
+        .bottom-wax-overlay {
+            stroke: #666;
+            stroke-width: 0.25;
+            z-index: 7;
+        }
+
         .side-fret-line {
             stroke: #cdaa5f;
             stroke-width: 2;
@@ -481,6 +487,25 @@
         .magnifier-active {
             cursor: none;
         }
+
+        .bottom-segment-label {
+            fill: #333;
+            font-size: 12px;
+            font-family: monospace;
+            text-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
+            z-index: 20;
+            paint-order: stroke;
+            dominant-baseline: hanging;
+        }
+
+        /* Add new styles for fret labels */
+        .fret-label {
+            position: absolute;
+            font-size: 12px;
+            color: #000;
+            font-weight: bold;
+            transform: translateX(30%);
+        }
     </style>
 </head>
 
@@ -520,6 +545,18 @@
                                 markerWidth="3" markerHeight="3">
                             <circle cx="5" cy="5" r="4" fill="#999"/>
                         </marker>
+                        <!-- Add new marker for fret tops -->
+                        <marker id="fretTop" viewBox="0 0 30 30" 
+                                refX="30" refY="15"
+                                markerWidth="3" markerHeight="3"
+                                orient="auto-start-reverse">
+                            <circle cx="15" cy="15" r="14" fill="#ffd700"/>
+                        </marker>
+                        <!-- Add pattern definition -->
+                        <pattern id="crossHatch" patternUnits="userSpaceOnUse" width="10" height="10">
+                            <rect width="10" height="10" fill="#020202"/>
+                            <circle cx="5" cy="5" r="1" fill="#000000"/>
+                        </pattern>
                     </defs>
                     <g id="sideViewGroup">
                         <g id="linesGroup" class="lines-group"></g>
@@ -993,9 +1030,15 @@
             drawLine(linesGroup, startX, baseY, startX, nutTopY, 'side-nut');
             drawLine(linesGroup, endX, baseY, endX, bridgeTopY, 'side-bridge');
             drawLine(linesGroup, startX, nutTopY, endX, bridgeTopY, 'side-string');
+            
+            // Get last fret position for x coordinate
+            const lastFretX = startX + (endX - startX) * (customFretPositions[numberOfFrets] / scaleLength);
+            // Add second string line 85 points below, only up to last fret
+            drawLine(linesGroup, startX, nutTopY + 85, lastFretX, getIntersectionHeight(lastFretX, startX, endX, nutTopY, bridgeTopY) + 85, 'bottom-wax-overlay');
 
             let prevX = startX;
             let prevY = nutTopY;
+
             let prevHeight = nutHeight;
 
             // Draw each fret line
@@ -1053,13 +1096,29 @@
                 // Add height label
                 addRotatedText(labelsGroup,
                     x + 15,
-                    (y + baseY) / 2,
+                    (y + baseY+180) / 2,
                     `${height.toFixed(3)}`,  // 3 decimal places
                     'height-label'
                 );
 
                 // Add height input with smaller step
                 addHeightInput(container, x, height, index);
+
+                // Calculate bottom segment length using fixed string slope
+                const stringSlope = (bridgeHeight - nutHeight) / scaleLength;
+                const topSegmentLength = pos - customFretPositions[index - 1];
+                const stringHeightChange = topSegmentLength * stringSlope;
+                const bottomSegmentLength = Math.sqrt(
+                    Math.pow(topSegmentLength, 2) - Math.pow(stringHeightChange, 2)
+                );
+
+                // Add bottom segment measurement
+                addText(labelsGroup,
+                    (prevX + x) / 2,
+                    baseY + 20,
+                    `${bottomSegmentLength.toFixed(4)}`,
+                    'bottom-segment-label'
+                );
 
                 // Update previous point for next iteration
                 prevX = x;
@@ -1093,6 +1152,10 @@
             line.setAttribute('y1', y1);
             line.setAttribute('x2', x2);
             line.setAttribute('y2', y2);
+            // Change marker-start to marker-end for fret lines
+            if (className === 'side-fret-line') {
+                line.setAttribute('marker-end', 'url(#fretTop)');
+            }
             group.appendChild(line);
             return line;
         }
@@ -1139,16 +1202,11 @@
         }
 
         function addHeightInput(container, x, height, index) {
-            console.log(`Creating height input for fret ${index} with current height ${height}mm`);
             // Add the fret label
             const label = document.createElement('div');
-            label.style.position = 'absolute';
+            label.className = 'fret-label';
             label.style.left = `${x}px`;
             label.style.bottom = '75px';
-            label.style.fontSize = '12px';
-            label.style.color = '#000';
-            label.style.fontWeight = 'bold';
-            label.style.transform = 'translateX(30%)';
             label.textContent = index.toString();
             container.appendChild(label);
 
@@ -1489,7 +1547,7 @@
             const startY = y1 + offset;
             const endY = y2 + offset;
             
-            // Calculate control point for downward arc with increased radius
+            // Calculate control point for downward arc
             const midX = (x1 + x2) / 2;
             const midY = Math.max(startY, endY) + Math.abs(x2 - x1) * 0.25;
             
@@ -1500,7 +1558,15 @@
             path.setAttribute('stroke-width', '4.0');
             path.setAttribute('marker-mid', 'url(#dot)');
             
-            group.appendChild(path);
+            // Add fill path between arc and second string line
+            const fillPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            fillPath.setAttribute('d', `${d} L ${x2} ${endY + 85} L ${x1} ${startY + 85} Z`);
+            fillPath.setAttribute('fill', 'url(#crossHatch)');
+            fillPath.setAttribute('stroke', 'none');
+            fillPath.setAttribute('opacity', '0.8');
+            
+            group.appendChild(fillPath); // Add fill first (behind arc)
+            group.appendChild(path);     // Add arc on top
             return path;
         }
 
