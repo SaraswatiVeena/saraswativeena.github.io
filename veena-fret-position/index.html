@@ -1252,7 +1252,7 @@
             input.addEventListener('input', function(e) {
             const newHeight = parseFloat(e.target.value);
             if (!isNaN(newHeight) && newHeight >= input.min && newHeight <= input.max) {
-                console.log(`Updating fret ${index} height from ${fretHeights[index]}mm to ${newHeight}mm`);
+                // console.log(`Updating fret ${index} height from ${fretHeights[index]}mm to ${newHeight}mm`);
                 fretHeights[index] = newHeight;
                 updateSideView();
             }
@@ -1263,14 +1263,14 @@
 
         // Add new function to initialize fret heights
         function initializeFretHeights() {
-            console.log('Initializing fret heights...');
+            // console.log('Initializing fret heights...');
             fretHeights = Array(numberOfFrets + 1).fill(0).map((_, i) => {
                 if (i === 0) return nutHeight;
                 
                 // Calculate linear interpolation between nut and bridge height
                 const ratio = customFretPositions[i] / scaleLength;
                 const height = nutHeight + (bridgeHeight - nutHeight) * ratio;
-                console.log(`Fret ${i}: pos=${customFretPositions[i]}mm, ratio=${ratio}, height=${height}mm`);
+                //console.log(`Fret ${i}: pos=${customFretPositions[i]}mm, ratio=${ratio}, height=${height}mm`);
                 return height;
             });
         }
@@ -1279,7 +1279,7 @@
         function handleFretHeightChange(e) {
             const index = parseInt(e.target.dataset.fretIndex);
             const newHeight = parseFloat(e.target.value);
-            console.log('Changing height for fret', index, 'to', newHeight);
+            //console.log('Changing height for fret', index, 'to', newHeight);
             
             if (isNaN(newHeight)) {
                 console.error('Invalid height value');
@@ -1288,7 +1288,7 @@
             
             // Update height in the fretHeights array
             fretHeights[index] = newHeight;
-            console.log('Updated fretHeights array:', fretHeights);
+            //console.log('Updated fretHeights array:', fretHeights);
             
             // Force complete redraw
             updateSideView();
@@ -1391,7 +1391,7 @@
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
             }
             audioContext.resume().then(() => {
-                console.log("AudioContext ready");
+                //console.log("AudioContext ready");
                 // Play a silent note to initialize audio on mobile
                 const silent = audioContext.createOscillator();
                 const gain = audioContext.createGain();
@@ -1417,10 +1417,10 @@
         document.getElementById('startAudio').addEventListener('click', function () {
             if (!audioContext) {
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                console.log("AudioContext started");
+                //console.log("AudioContext started");
             } else {
                 audioContext.resume().then(() => {
-                    console.log("AudioContext resumed");
+                    //console.log("AudioContext resumed");
                 });
             }
         });
@@ -1548,7 +1548,7 @@
         // Add new function to calculate height at any point along the reference line
         function calculateReferenceHeight(ratio) {
             const height = nutHeight + (bridgeHeight - nutHeight) * ratio;
-            console.log(`Calculating reference height at ratio ${ratio}: ${height}mm`);
+            //console.log(`Calculating reference height at ratio ${ratio}: ${height}mm`);
             return height;
         }
 
@@ -1684,8 +1684,7 @@
                 <!-- other navigation links -->
             </ul>
         </nav>
-        Copyright © 2024 <a href="https://github.com/viswesr" style="color: #ffd700; text-decoration: none;">github.com/viswesr</a>. All rights reserved.
+        Copyright © 2024 <a href="https://github.com/viswesr" style="color: #ffd700; text-decoration: none;">viswesr</a>. All rights reserved.
     </footer>
 </body>
-
 </html>
