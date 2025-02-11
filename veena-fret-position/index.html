@@ -88,17 +88,18 @@
         }
 
         .side-view {
-            width: 100%;
+            position: relative;  /* Add this */
             height: 100%;
             padding: 0;
             display: block;
         }
 
         .side-view svg {
-            width: 5200px;
+            width: auto;
             height: 100%;
             overflow: visible;
             display: block;
+            min-width: 100%;  /* This ensures minimum width */
         }
 
         .dimension-text {
@@ -350,7 +351,6 @@
 
         .side-string {
             stroke: #666;
-            stroke-width: 0.25;
             z-index: 7;
         }
 
@@ -368,8 +368,6 @@
 
         .side-connecting-line {
             stroke: #999;
-            stroke-width: 0.50;
-            opacity: 0.8;
             z-index: 5;
         }
 
@@ -451,7 +449,7 @@
         .magnifier-toggle {
             position: absolute;
             top: 10px;
-            right: 10px;
+            left: 10px;
             width: 40px;
             height: 40px;
             background: #fff;
@@ -499,7 +497,7 @@
         .line-toggle {
             position: absolute;
             top: 60px;
-            right: 10px;
+            left: 10px;
             width: 40px;
             height: 40px;
             background: #fff;
@@ -520,6 +518,55 @@
         .line-toggle svg {
             width: 24px;
             height: 24px;
+        }
+
+        .calibration-square {
+            position: absolute;
+            left: 60px;  
+            top: 20px;   
+            width: 20mm;
+            height: 20mm;
+            border: 1px solid #333;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            background-image: 
+                linear-gradient(to right, rgba(0,0,0,0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0,0,0,0.1) 1px, transparent 1px);
+            background-size: 2mm 2mm;  /* 10 divisions per cm */
+        }
+
+        .calibration-square::before {
+            content: '2cm × 2cm';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            white-space: nowrap;
+            color: #333;
+            background: white;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+
+        /* Add strong grid lines every cm */
+        .calibration-square::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                linear-gradient(to right, rgba(0,0,0,0.3) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0,0,0,0.3) 1px, transparent 1px);
+            background-size: 10mm 10mm;
+            pointer-events: none;
+        }
+
+        /* Remove the grid div styles since we're using background grid */
+        .calibration-square > div {
+            display: none;
         }
     </style>
 </head>
@@ -595,6 +642,9 @@
                         <path class="eye-closed" d="M17.657 17.657C20.383 15.732 22 12 22 12s-4-8-10-8c-2.604 0-4.892 1.125-6.657 2.343" style="display: none"/>
                     </svg>
                 </button>
+                
+                <!-- Add calibration square -->
+                <div class="calibration-square"></div>
             </div>
         </div>
 
@@ -674,6 +724,7 @@
         let bridgeHeight = 43;
         let fretHeights = [];
         let showFretLines = true;
+        let mmToPixels = 7; // Add this line to define mmToPixels globally
 
         // Default string configuration
         const defaultStrings = [
@@ -1027,14 +1078,28 @@
             const svg = document.getElementById('sideViewSvg');
             const margin = 50;
             
-            const svgWidth = 5200;  // Updated from 3000 to 5200
-            const svgHeight = 520;
             
+            
+            // Calculate SVG dimensions based on scale
+            const svgWidth = (scaleLength * mmToPixels) + (margin * 2);
+            const svgHeight = (Math.max(bridgeHeight, nutHeight) * mmToPixels) + (margin * 2);
+            
+            // Update SVG dimensions and viewBox
+            svg.setAttribute('width', svgWidth);
+            svg.setAttribute('height', svgHeight);
+            svg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+            
+            // Set explicit width on the side-view div instead of container
+            const sideView = document.querySelector('.side-view');
+            sideView.style.width = `${svgWidth}px`;
+            
+            // Update container height only
+            container.style.height = `${svgHeight}px`;
+
             if (!fretHeights.length) {
                 initializeFretHeights();
             }
             
-            const scale = (svgHeight - margin) / Math.max(bridgeHeight, nutHeight) * 0.9;
             const baseY = svgHeight - margin;
             const startX = margin;
             const endX = svgWidth - margin;
@@ -1047,59 +1112,57 @@
             // Draw baseline and reference lines
             drawLine(linesGroup, startX, baseY, endX, baseY, 'side-base');
             
-            const nutTopY = baseY - (nutHeight * scale);
-            const bridgeTopY = baseY - (bridgeHeight * scale);
+            const nutTopY = baseY - (nutHeight * mmToPixels);
+            const bridgeTopY = baseY - (bridgeHeight * mmToPixels);
             
             drawLine(linesGroup, startX, baseY, startX, nutTopY, 'side-nut');
             drawLine(linesGroup, endX, baseY, endX, bridgeTopY, 'side-bridge');
             drawLine(linesGroup, startX, nutTopY, endX, bridgeTopY, 'side-string');
             
             // Get last fret position for x coordinate
-            const lastFretX = startX + (endX - startX) * (customFretPositions[numberOfFrets] / scaleLength);
-            // Add second string line 85 points below, only up to last fret
-            drawLine(linesGroup, startX, nutTopY + 85, lastFretX, getIntersectionHeight(lastFretX, startX, endX, nutTopY, bridgeTopY) + 85, 'bottom-wax-overlay');
-
+            const lastFretX = startX + (customFretPositions[numberOfFrets] * mmToPixels);
+            
+            // Add second string line with scaled distance (85mm * scale)
+            const stringGap = 85 * mmToPixels;
+            drawLine(linesGroup, startX, nutTopY + stringGap, lastFretX, 
+                    getIntersectionHeight(lastFretX, startX, endX, nutTopY, bridgeTopY) + stringGap, 
+                    'bottom-wax-overlay');
+                    
             let prevX = startX;
             let prevY = nutTopY;
-
-            let prevHeight = nutHeight;
 
             // Draw each fret line
             customFretPositions.forEach((pos, index) => {
                 if (index === 0) return;
 
-                const x = startX + (endX - startX) * (pos / scaleLength);
+                const x = startX + (pos * mmToPixels);
                 const height = fretHeights[index];
-                const y = baseY - (height * scale);
+                const y = baseY - (height * mmToPixels);
 
-                // Calculate intersection with main string line
+                // Calculate intersections
                 const stringY = getIntersectionHeight(x, startX, endX, nutTopY, bridgeTopY);
-                
-                // Calculate intersection with previous segment's connecting line
                 const connectingY = getIntersectionHeight(x, prevX, endX, prevY, bridgeTopY);
 
                 // Draw the fret line and connecting line
                 drawLine(linesGroup, x, baseY, x, y, 'side-fret-line');
                 drawLine(linesGroup, x, y, endX, bridgeTopY, 'side-connecting-line');
 
-                // Add segment measurement (including from nut to first fret)
-                const segmentLength = (pos - (index === 1 ? 0 : customFretPositions[index - 1])).toFixed(4);
-                
-                // Calculate Y position for segment label to match fret spacing
+                // Add segment measurement scaled to pixels
+                const segmentLength = (pos - (index === 1 ? 0 : customFretPositions[index - 1]));
                 const stringLineY = getIntersectionHeight((prevX + x) / 2, startX, endX, nutTopY, bridgeTopY);
                 
                 addText(labelsGroup,
                     (prevX + x) / 2,
-                    stringLineY - 20, // Position above the string line
-                    `${segmentLength}`,
+                    stringLineY - 20,
+                    `${segmentLength.toFixed(4)}`,
                     'segment-label'
                 );
 
-                // Add delta measurements stacked on the left
-                const delta1 = stringY - y;    // Distance from main string
-                const delta2 = connectingY - y; // Distance from connecting line
+                // Scale deltas by mmToPixels
+                const delta1 = (stringY - y) / mmToPixels;
+                const delta2 = (connectingY - y) / mmToPixels;
 
-                // Add delta measurements with corrected values
+                // Add delta measurements
                 addText(labelsGroup,
                     x - 15,
                     y - 45,
@@ -1116,20 +1179,20 @@
                     -45
                 );
 
-                // Add height label
+                // Add height label (actual height value, not scaled)
                 addRotatedText(labelsGroup,
                     x + 15,
-                    (y + baseY+180) / 2,
-                    `${height.toFixed(3)}`,  // 3 decimal places
+                    (y + baseY + 180) / 2,
+                    `${height.toFixed(4)}`,
                     'height-label'
                 );
 
-                // Add height input with smaller step
-                addHeightInput(container, x, height, index);
+                // Add height input with proper position scaling
+                addHeightInput(container, x / mmToPixels, height, index);
 
-                // Calculate bottom segment length using fixed string slope
+                // Calculate bottom segment with proper scaling
                 const stringSlope = (bridgeHeight - nutHeight) / scaleLength;
-                const topSegmentLength = pos - customFretPositions[index - 1];
+                const topSegmentLength = segmentLength;
                 const stringHeightChange = topSegmentLength * stringSlope;
                 const bottomSegmentLength = Math.sqrt(
                     Math.pow(topSegmentLength, 2) - Math.pow(stringHeightChange, 2)
@@ -1143,10 +1206,8 @@
                     'bottom-segment-label'
                 );
 
-                // Update previous point for next iteration
                 prevX = x;
                 prevY = y;
-                prevHeight = height;
             });
 
             // Draw arcs between successive fret points
@@ -1156,8 +1217,8 @@
             customFretPositions.forEach((pos, index) => {
                 if (index === 0) return;
 
-                const x = startX + (endX - startX) * (pos / scaleLength);
-                const y = baseY - (fretHeights[index] * scale);
+                const x = startX + (pos * mmToPixels);
+                const y = baseY - (fretHeights[index] * mmToPixels);
 
                 // Draw arc between current and previous points
                 drawArc(linesGroup, prevX, prevY, x, y, 'side-arc');
@@ -1165,6 +1226,8 @@
                 prevX = x;
                 prevY = y;
             });
+
+            updateMarkerSizes();
         }
 
         // Helper functions
@@ -1232,7 +1295,7 @@
             // Add the fret label
             const label = document.createElement('div');
             label.className = 'fret-label';
-            label.style.left = `${x}px`;
+            label.style.left = `${x * mmToPixels}px`;
             label.style.bottom = '75px';
             label.textContent = index.toString();
             container.appendChild(label);
@@ -1245,7 +1308,7 @@
             input.max = Math.max(nutHeight, bridgeHeight) * 1.5;
             input.step = '0.001'; // Smaller step for more precise control
             input.dataset.fretIndex = index;
-            input.style.left = `${x}px`;
+            input.style.left = `${x * mmToPixels}px`;  // Scale position
             input.style.bottom = '55px';
             
             // Add input event listener with immediate validation
@@ -1585,12 +1648,14 @@
             path.setAttribute('stroke-width', '4.0');
             path.setAttribute('marker-mid', 'url(#dot)');
             
+            
             // Add fill path between arc and second string line
             const fillPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            fillPath.setAttribute('d', `${d} L ${x2} ${endY + 85} L ${x1} ${startY + 85} Z`);
+            fillPath.setAttribute('d', `${d} L ${x2} ${endY + (nutHeight*0.4)*mmToPixels} L ${x1} ${startY + (nutHeight*0.4)*mmToPixels} Z`);
             fillPath.setAttribute('fill', 'url(#crossHatch)');
             fillPath.setAttribute('stroke', 'none');
             fillPath.setAttribute('opacity', '0.8');
+            
             
             group.appendChild(fillPath); // Add fill first (behind arc)
             group.appendChild(path);     // Add arc on top
@@ -1627,7 +1692,7 @@
             
             // Clone and scale the SVG for magnification (increased from 2 to 4)
             const svgClone = svg.cloneNode(true);
-            svgClone.style.transform = 'scale(4)'; // Changed from scale(2) to scale(4)
+            svgClone.style.transform = 'scale(4)';
             svgClone.style.transformOrigin = 'top left';
             
             // Clear previous content and add scaled SVG
@@ -1642,8 +1707,8 @@
             // Adjust viewBox for higher magnification
             const magWidth = 200;
             const magHeight = 200;
-            const viewBoxWidth = magWidth / 4;  // Changed from /2 to /4 to match scale
-            const viewBoxHeight = magHeight / 4; // Changed from /2 to /4 to match scale
+            const viewBoxWidth = magWidth / 4;
+            const viewBoxHeight = magHeight / 4;
             
             svgClone.setAttribute('viewBox', 
                 `${svgX - viewBoxWidth/2} ${svgY - viewBoxHeight/2} ${viewBoxWidth} ${viewBoxHeight}`);
@@ -1676,6 +1741,14 @@
         }
 
         document.querySelector('.line-toggle').addEventListener('click', toggleFretLines);
+
+        function updateMarkerSizes() {
+            const strokeScale = Math.max(1, mmToPixels / 4);
+            document.querySelector('#fretTop').setAttribute('markerWidth', 3 * strokeScale);
+            document.querySelector('#fretTop').setAttribute('markerHeight', 3 * strokeScale);
+            document.querySelector('#dot').setAttribute('markerWidth', 3 * strokeScale);
+            document.querySelector('#dot').setAttribute('markerHeight', 3 * strokeScale);
+        }
     </script>
     <footer class="footer">
         <nav>
