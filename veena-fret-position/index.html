@@ -603,15 +603,15 @@
                 <h3>Instrument Setup</h3>
                 <div class="control-group">
                     <label>Scale Length (mm):</label>
-                    <input type="number" id="scaleLength" value="855" min="100" step="0.1">
+                    <input type="number" id="scaleLength" value="885" min="100" step="0.1">
                 </div>
                 <div class="control-group">
                     <label>Nut Height (mm):</label>
-                    <input type="number" id="nutHeight" value="21" min="1" step="0.1">
+                    <input type="number" id="nutHeight" value="30" min="1" step="0.1">
                 </div>
                 <div class="control-group">
                     <label>Bridge Height (mm):</label>
-                    <input type="number" id="bridgeHeight" value="34" min="1" step="0.1">
+                    <input type="number" id="bridgeHeight" value="43" min="1" step="0.1">
                 </div>
                 <div class="control-group">
                     <label>Number of Strings:</label>
@@ -665,13 +665,13 @@
 
 
         // Configuration
-        let scaleLength = 855.00;
+        let scaleLength = 885.00;
         let numberOfStrings = 4;
         let numberOfFrets = 24;
         let customFretPositions = [];
         let strings = [];
-        let nutHeight = 21;
-        let bridgeHeight = 34;
+        let nutHeight = 30;
+        let bridgeHeight = 43;
         let fretHeights = [];
         let showFretLines = true;
 
@@ -1428,7 +1428,7 @@
         // Add reset functionality
         function resetToDefault() {
             // Reset scale length
-            scaleLength = 855.00;
+            scaleLength = 885.00;
             document.getElementById('scaleLength').value = scaleLength;
 
             // Reset string count
@@ -1446,8 +1446,8 @@
             updateFretPositions();
 
             // Reset nut and bridge height
-            nutHeight = 21;
-            bridgeHeight = 34;
+            nutHeight = 30;
+            bridgeHeight = 43;
             document.getElementById('nutHeight').value = nutHeight;
             document.getElementById('bridgeHeight').value = bridgeHeight;
 
