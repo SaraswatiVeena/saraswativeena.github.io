@@ -520,53 +520,11 @@
             height: 24px;
         }
 
-        .calibration-square {
-            position: absolute;
-            left: 60px;  
-            top: 20px;   
-            width: 20mm;
-            height: 20mm;
-            border: 1px solid #333;
-            background: white;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-            background-image: 
-                linear-gradient(to right, rgba(0,0,0,0.1) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(0,0,0,0.1) 1px, transparent 1px);
-            background-size: 2mm 2mm;  /* 10 divisions per cm */
-        }
-
-        .calibration-square::before {
-            content: '2cm × 2cm';
-            position: absolute;
-            top: -20px;
-            left: 50%;
-            transform: translateX(-50%);
+        .calibration-label {
+            fill: #333;
             font-size: 10px;
-            white-space: nowrap;
-            color: #333;
-            background: white;
-            padding: 2px 4px;
-            border-radius: 2px;
-        }
-
-        /* Add strong grid lines every cm */
-        .calibration-square::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-image:
-                linear-gradient(to right, rgba(0,0,0,0.3) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(0,0,0,0.3) 1px, transparent 1px);
-            background-size: 10mm 10mm;
-            pointer-events: none;
-        }
-
-        /* Remove the grid div styles since we're using background grid */
-        .calibration-square > div {
-            display: none;
+            font-family: monospace;
+            text-anchor: middle;
         }
     </style>
 </head>
@@ -643,8 +601,6 @@
                     </svg>
                 </button>
                 
-                <!-- Add calibration square -->
-                <div class="calibration-square"></div>
             </div>
         </div>
 
@@ -724,7 +680,7 @@
         let bridgeHeight = 43;
         let fretHeights = [];
         let showFretLines = true;
-        let mmToPixels = 7; // Add this line to define mmToPixels globally
+        let mmToPixels = 3.65 * 2 ; // Add this line to define mmToPixels globally
 
         // Default string configuration
         const defaultStrings = [
@@ -1228,6 +1184,8 @@
             });
 
             updateMarkerSizes();
+            // Add calibration square near the buttons
+            drawCalibrationSquare(linesGroup, margin + 60, margin);
         }
 
         // Helper functions
@@ -1748,6 +1706,59 @@
             document.querySelector('#fretTop').setAttribute('markerHeight', 3 * strokeScale);
             document.querySelector('#dot').setAttribute('markerWidth', 3 * strokeScale);
             document.querySelector('#dot').setAttribute('markerHeight', 3 * strokeScale);
+        }
+
+        function drawCalibrationSquare(group, x, y) {
+            // Create 2cm x 1cm rectangle (20mm x 10mm)
+            const width = 20 * mmToPixels;
+            const height = 10 * mmToPixels;
+            
+            // Draw outer rectangle
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', x);
+            rect.setAttribute('y', y - 25);  // Move up by 5 pixels
+            rect.setAttribute('width', width);
+            rect.setAttribute('height', height);
+            rect.setAttribute('fill', 'white');
+            rect.setAttribute('stroke', '#333');
+            rect.setAttribute('stroke-width', '1');
+            group.appendChild(rect);
+
+            // Draw minor grid lines (1mm spacing)
+            for (let i = 1; i < 20; i++) {
+                const lineOpacity = i % 10 === 0 ? 0.3 : 0.1;
+                // Vertical lines
+                const vLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                vLine.setAttribute('x1', x + i * mmToPixels);
+                vLine.setAttribute('y1', y - 25);  // Adjust for offset
+                vLine.setAttribute('x2', x + i * mmToPixels);
+                vLine.setAttribute('y2', y + height - 25);  // Adjust for offset
+                vLine.setAttribute('stroke', '#000');
+                vLine.setAttribute('stroke-width', i % 10 === 0 ? '0.5' : '0.25');
+                vLine.setAttribute('stroke-opacity', lineOpacity);
+                group.appendChild(vLine);
+
+                // Horizontal lines (only draw up to 10mm)
+                if (i < 10) {
+                    const hLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    hLine.setAttribute('x1', x);
+                    hLine.setAttribute('y1', y + i * mmToPixels - 25);  // Adjust for offset
+                    hLine.setAttribute('x2', x + width);
+                    hLine.setAttribute('y2', y + i * mmToPixels - 25);  // Adjust for offset
+                    hLine.setAttribute('stroke', '#000');
+                    hLine.setAttribute('stroke-width', i % 10 === 0 ? '0.5' : '0.25');
+                    hLine.setAttribute('stroke-opacity', lineOpacity);
+                    group.appendChild(hLine);
+                }
+            }
+
+            // Add label
+            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            label.setAttribute('x', x + width/2);
+            label.setAttribute('y', y - 30);  // Move label up slightly more
+            label.setAttribute('class', 'calibration-label');
+            label.textContent = '2cm × 1cm';
+            group.appendChild(label);
         }
     </script>
     <footer class="footer">
