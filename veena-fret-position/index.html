@@ -84,7 +84,6 @@
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
             overflow-x: auto;
             overflow-y: hidden;
-            position: relative;
         }
 
         .side-view {
@@ -149,18 +148,38 @@
             font-weight: bold;
         }
 
-        .control-group input {
+        .control-group input,
+        .control-group select {
             width: 100%;
             padding: 8px;
             border: 2px solid #ddd;
             border-radius: 4px;
             font-size: 1em;
             transition: border-color 0.3s;
+            box-sizing: border-box;
         }
 
-        .control-group input:focus {
+        .control-group input:focus,
+        .control-group select:focus {
             border-color: #3498db;
             outline: none;
+        }
+
+        .preset-description {
+            margin: 6px 0 0 0;
+            font-size: 0.85em;
+            color: #5b5045;
+            line-height: 1.35;
+        }
+
+        .string-freq-readout {
+            padding: 8px;
+            background: #eef1f4;
+            border: 2px solid #e9ecef;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 1em;
+            color: #2c3e50;
         }
 
         .highlight-text {
@@ -630,13 +649,18 @@
             </div>
 
             <div class="control-section">
-                <h3>String Tuning</h3>
+                <h3>String Tuning (Sa–Pa–Sa–Pa)</h3>
                 <div id="stringControls">
                 </div>
             </div>
 
             <div class="control-section">
                 <h3>Configuration</h3>
+                <div class="control-group">
+                    <label>Intonation preset:</label>
+                    <select id="intonationPreset"></select>
+                    <p class="preset-description" id="presetDescription"></p>
+                </div>
                 <div class="control-group">
                     <label>Note System:</label>
                     <select id="noteSystem">
@@ -680,44 +704,386 @@
         let bridgeHeight = 43;
         let fretHeights = [];
         let showFretLines = true;
-        let mmToPixels = 3.65 * 2 ; // Add this line to define mmToPixels globally
+        const MM_TO_PIXELS = 3.65 * 2;
+        let mmToPixels = MM_TO_PIXELS;
+        // Wax bed depth below the string line, as a fraction of nut height.
+        // Matches the hatch fill under the fret-top arcs.
+        const WAX_BED_DEPTH_RATIO = 0.4;
+        const MIN_REMAINING_STRING_MM = 0.1;
+        const MIN_FRET_GAP_MM = 0.1;
 
-        // Default string configuration
-        const defaultStrings = [
-            { openFreq: 55.000, name: 'A' },
-            { openFreq: 73.416, name: 'D' },
-            { openFreq: 110.000, name: 'A' },
-            { openFreq: 146.832, name: 'D' }
+        // Intonation ratio sets for frets 0–12, applied to this page's
+        // scale length and open-string frequencies.
+        function geometricMean(a, b) {
+            return Math.sqrt(a * b);
+        }
+
+        function normalizeFrequencies(frequencies) {
+            const openFrequency = frequencies[0];
+            return frequencies.map(frequency => frequency / openFrequency);
+        }
+
+        const measuredFrequencies = [
+            153.183, 163.535, 173.006, 184.033, 192.659, 205.349, 217.913,
+            231.333, 243.600, 255.810, 271.715, 289.358, 306.680
         ];
 
-        function initializeStrings() {
-            strings = Array(numberOfStrings).fill(null).map((_, i) => ({
-                openFreq: defaultStrings[i % defaultStrings.length].openFreq,
-                position: 60 + (i * 60), // Base position calculation
-                name: defaultStrings[i % defaultStrings.length].name
-            }));
+        const measuredFitRatios = [
+            1,
+            16 / 15,
+            9 / 8,
+            6 / 5,
+            geometricMean(5 / 4, 81 / 64),
+            4 / 3,
+            64 / 45,
+            3 / 2,
+            geometricMean(128 / 81, 8 / 5),
+            5 / 3,
+            16 / 9,
+            geometricMean(15 / 8, 243 / 128),
+            2
+        ];
+
+        const publishedRatios = [
+            1, 16 / 15, 10 / 9, 32 / 27, 5 / 4, 4 / 3, 45 / 32,
+            3 / 2, 8 / 5, 5 / 3, 16 / 9, 15 / 8, 2
+        ];
+
+        const lowJiRatios = [
+            1, 256 / 243, 10 / 9, 32 / 27, 5 / 4, 4 / 3, 45 / 32,
+            3 / 2, 128 / 81, 5 / 3, 16 / 9, 15 / 8, 2
+        ];
+
+        const pythagoreanRatios = [
+            1, 256 / 243, 9 / 8, 32 / 27, 81 / 64, 4 / 3, 729 / 512,
+            3 / 2, 128 / 81, 27 / 16, 16 / 9, 243 / 128, 2
+        ];
+
+        const newFrequencies = [
+            146.83, 155.18, 165.19, 174.02, 183.54, 195.78, 206.48,
+            220.25, 232.29, 244.72, 261.04, 275.31, 293.66
+        ];
+
+        const INTONATION_PRESETS = [
+            {
+                id: 'equal-temperament',
+                name: '12-tone equal temperament',
+                description: 'Geometric octave division: ratio = 2^(n/12)',
+                kind: 'et'
+            },
+            {
+                id: 'dr-pia',
+                name: 'Original Dr Pia S',
+                description: 'Measured f₀ → equivalent ideal positions',
+                ratios: normalizeFrequencies(measuredFrequencies)
+            },
+            {
+                id: 'measured-fit',
+                name: 'Measured-ratio reconstruction',
+                description: 'Upper ratios + geometric-mean compromises',
+                ratios: measuredFitRatios,
+                labels: ['1/1', '16/15', '9/8', '6/5', '√405/16', '4/3', '64/45', '3/2', '32/√405', '5/3', '16/9', '√3645/32', '2/1']
+            },
+            {
+                id: 'vidya-shankar',
+                name: 'Vidya Shankar (Music Academy)',
+                description: 'Published JI set with upper R1 and D1',
+                ratios: publishedRatios,
+                labels: ['1/1', '16/15', '10/9', '32/27', '5/4', '4/3', '45/32', '3/2', '8/5', '5/3', '16/9', '15/8', '2/1']
+            },
+            {
+                id: 'low-ji',
+                name: 'Low-JI floor',
+                description: 'Reference: pure S, M1, P and octave',
+                ratios: lowJiRatios,
+                labels: ['1/1', '256/243', '10/9', '32/27', '5/4', '4/3', '45/32', '3/2', '128/81', '5/3', '16/9', '15/8', '2/1']
+            },
+            {
+                id: 'pythagorean',
+                name: 'Pythagorean ratio set',
+                description: 'Five pitches one syntonic comma above Low-JI',
+                ratios: pythagoreanRatios,
+                labels: ['1/1', '256/243', '9/8', '32/27', '81/64', '4/3', '729/512', '3/2', '128/81', '27/16', '16/9', '243/128', '2/1']
+            },
+            {
+                id: 'frequency-set',
+                name: 'Another frequency system',
+                description: 'Ratios normalized from supplied frequencies',
+                ratios: normalizeFrequencies(newFrequencies)
+            }
+        ];
+
+        let currentPresetId = 'equal-temperament';
+        const PA_FRET = 7;
+        const DEFAULT_SA_MIDI = 50; // D3, 146.832 Hz at A4=440
+        const SA_MIDI_MIN = 36; // C2
+        const SA_MIDI_MAX = 72; // C5
+        let saMidi = DEFAULT_SA_MIDI;
+
+        function ratioAtFret(ratios, n) {
+            if (n < ratios.length) return ratios[n];
+            const degrees = ratios.length - 1;
+            const octaveRatio = ratios[degrees];
+            const oct = Math.floor(n / degrees);
+            const deg = n % degrees;
+            if (deg === 0) return Math.pow(octaveRatio, oct);
+            return ratios[deg] * Math.pow(octaveRatio, oct);
+        }
+
+        function positionsFromRatios(ratios, length, fretCount) {
+            const positions = [];
+            for (let n = 0; n <= fretCount; n++) {
+                const ratio = ratioAtFret(ratios, n);
+                positions.push(Number((length * (1 - 1 / ratio)).toFixed(4)));
+            }
+            return positions;
+        }
+
+        function getPreset(id) {
+            return INTONATION_PRESETS.find(preset => preset.id === id);
+        }
+
+        function markCustomPreset() {
+            currentPresetId = 'custom';
+            const select = document.getElementById('intonationPreset');
+            if (select) select.value = 'custom';
+            updatePresetDescription();
+        }
+
+        function updatePresetDescription() {
+            const el = document.getElementById('presetDescription');
+            if (!el) return;
+            if (currentPresetId === 'custom') {
+                el.textContent = 'Positions have been edited. Pa strings still follow Sa–Pa–Sa–Pa from the current fret-7 ratio.';
+                return;
+            }
+            const preset = getPreset(currentPresetId);
+            el.textContent = preset ? preset.description : '';
+        }
+
+        function populatePresetSelect() {
+            const select = document.getElementById('intonationPreset');
+            select.innerHTML = '';
+            const custom = document.createElement('option');
+            custom.value = 'custom';
+            custom.textContent = 'Custom (edited)';
+            select.appendChild(custom);
+            INTONATION_PRESETS.forEach(preset => {
+                const option = document.createElement('option');
+                option.value = preset.id;
+                option.textContent = preset.name;
+                select.appendChild(option);
+            });
+            select.value = currentPresetId;
+            updatePresetDescription();
+        }
+
+        function applyIntonationPreset(id) {
+            const preset = getPreset(id);
+            if (!preset) return;
+            currentPresetId = id;
+            if (preset.kind === 'et') {
+                updateFretPositions();
+            } else {
+                customFretPositions = positionsFromRatios(
+                    preset.ratios,
+                    scaleLength,
+                    numberOfFrets
+                );
+            }
+            initializeFretHeights();
+            const select = document.getElementById('intonationPreset');
+            if (select) select.value = id;
+            updatePresetDescription();
+            applySaPaStringTunings();
+            createFretboard();
+            updateSideView();
+        }
+
+        function midiToFreq(midi) {
+            return 440 * Math.pow(2, (midi - 69) / 12);
+        }
+
+        function midiToNoteName(midi) {
+            const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+            const octave = Math.floor(midi / 12) - 1;
+            return `${name}${octave}`;
+        }
+
+        function nearestMidi(freq) {
+            return Math.round(69 + 12 * Math.log2(freq / 440));
+        }
+
+        function ratioFromFretPosition(fret) {
+            const pos = customFretPositions[fret];
+            if (!isValidNumber(pos) || pos <= 0 || pos >= scaleLength) {
+                return Math.pow(2, fret / 12);
+            }
+            return scaleLength / (scaleLength - pos);
+        }
+
+        function currentPaRatio() {
+            const preset = getPreset(currentPresetId);
+            if (preset && preset.kind === 'et') return Math.pow(2, PA_FRET / 12);
+            if (preset && preset.ratios) return ratioAtFret(preset.ratios, PA_FRET);
+            return ratioFromFretPosition(PA_FRET);
+        }
+
+        function applySaPaStringTunings() {
+            const sa = midiToFreq(saMidi);
+            const rPa = currentPaRatio();
+            const rOct = 2; // string octaves stay 2/1; only Sa–Pa uses the system fifth
+            const next = [];
+            for (let i = 0; i < numberOfStrings; i++) {
+                const k = numberOfStrings - 1 - i;
+                const isPa = k % 2 === 1;
+                const oct = Math.ceil(k / 2);
+                const freq = sa * (isPa ? rPa : 1) / Math.pow(rOct, oct);
+                const role = isPa ? 'Pa' : 'Sa';
+                next.push({
+                    openFreq: Number(freq.toFixed(3)),
+                    name: role,
+                    role,
+                    position: 60 + (i * 60)
+                });
+            }
+            strings = next;
+            baseNoteIndex = ((saMidi % 12) + 12) % 12;
+            const baseSel = document.getElementById('baseNote');
+            if (baseSel && baseSel.options.length) {
+                baseSel.value = String(baseNoteIndex);
+            }
             updateStringControls();
+        }
+
+        function fillSaNoteSelect(select) {
+            select.innerHTML = '';
+            for (let midi = SA_MIDI_MIN; midi <= SA_MIDI_MAX; midi++) {
+                const option = document.createElement('option');
+                option.value = String(midi);
+                option.textContent = `${midiToNoteName(midi)} — ${midiToFreq(midi).toFixed(3)} Hz`;
+                select.appendChild(option);
+            }
+            select.value = String(clamp(saMidi, SA_MIDI_MIN, SA_MIDI_MAX));
+            select.addEventListener('change', e => {
+                const midi = parseInt(e.target.value, 10);
+                if (!Number.isInteger(midi)) return;
+                saMidi = midi;
+                applySaPaStringTunings();
+                createFretboard();
+            });
+        }
+
+        function initializeStrings(reset = false) {
+            if (reset) {
+                saMidi = DEFAULT_SA_MIDI;
+            }
+            applySaPaStringTunings();
         }
 
         function updateStringControls() {
             const container = document.getElementById('stringControls');
+            if (!container) return;
             container.innerHTML = '';
+
+            const rPa = currentPaRatio();
+            const hint = document.createElement('p');
+            hint.className = 'preset-description';
+            hint.textContent = `Open strings follow Sa–Pa–Sa–Pa. Pa uses this system's fret-${PA_FRET} ratio ${rPa.toFixed(6)} (not a fixed ET fifth). Lower Sa/Pa are exact 2/1 octaves.`;
+            container.appendChild(hint);
+
             strings.forEach((string, i) => {
+                const displayNum = numberOfStrings - i;
+                const role = string.role || (displayNum % 2 === 1 ? 'Sa' : 'Pa');
                 const div = document.createElement('div');
                 div.className = 'control-group';
-                div.innerHTML = `
-                    <label>String ${numberOfStrings - i} :</label>
-                    <input type="number" class="open-freq" value="${string.openFreq}" step="0.01">
-                `;
-                container.appendChild(div);
+                if (displayNum === 1) {
+                    const label = document.createElement('label');
+                    label.textContent = 'String 1 (Sa):';
+                    div.appendChild(label);
+                    const select = document.createElement('select');
+                    select.id = 'saNoteSelect';
+                    div.appendChild(select);
+                    container.appendChild(div);
+                    fillSaNoteSelect(select);
+                } else {
+                    div.innerHTML = `
+                        <label>String ${displayNum} (${role}):</label>
+                        <div class="string-freq-readout">${string.openFreq.toFixed(3)} Hz</div>
+                    `;
+                    container.appendChild(div);
+                }
             });
+        }
 
-            // Reattach event listeners
-            document.querySelectorAll('.open-freq').forEach((input, i) => {
-                input.addEventListener('input', e => {
-                    strings[i].openFreq = parseFloat(e.target.value);
-                    createFretboard();
-                });
+        function isValidNumber(n) {
+            return typeof n === 'number' && Number.isFinite(n);
+        }
+
+        function clamp(n, min, max) {
+            return Math.min(max, Math.max(min, n));
+        }
+
+        function interpolateHeightAt(pos) {
+            const ratio = scaleLength > 0 ? pos / scaleLength : 0;
+            return nutHeight + (bridgeHeight - nutHeight) * ratio;
+        }
+
+        function syncFretArrays() {
+            const count = numberOfFrets + 1;
+            if (!Array.isArray(customFretPositions)) customFretPositions = [];
+            if (!Array.isArray(fretHeights)) fretHeights = [];
+
+            if (customFretPositions.length === 0) {
+                updateFretPositions();
+            } else {
+                while (customFretPositions.length < count) {
+                    const i = customFretPositions.length;
+                    const et = calculateStandardFretPosition(i);
+                    const minPos = customFretPositions[i - 1] + MIN_FRET_GAP_MM;
+                    const maxPos = scaleLength - MIN_REMAINING_STRING_MM;
+                    customFretPositions.push(clamp(Math.max(et, minPos), minPos, maxPos));
+                }
+                if (customFretPositions.length > count) {
+                    customFretPositions.length = count;
+                }
+            }
+
+            if (fretHeights.length === 0) {
+                initializeFretHeights();
+            } else {
+                while (fretHeights.length < count) {
+                    const i = fretHeights.length;
+                    fretHeights.push(interpolateHeightAt(customFretPositions[i] || 0));
+                }
+                if (fretHeights.length > count) {
+                    fretHeights.length = count;
+                }
+                fretHeights[0] = nutHeight;
+            }
+        }
+
+        function scaleFretPositions(oldScale, newScale) {
+            if (!(oldScale > 0) || !(newScale > 0) || customFretPositions.length === 0) {
+                updateFretPositions();
+                return;
+            }
+            const factor = newScale / oldScale;
+            customFretPositions = customFretPositions.map(p => Number((p * factor).toFixed(4)));
+        }
+
+        function shiftFretHeightsForNutBridge(oldNut, oldBridge) {
+            if (!fretHeights.length) {
+                initializeFretHeights();
+                return;
+            }
+            fretHeights = fretHeights.map((h, i) => {
+                if (i === 0) return nutHeight;
+                const pos = customFretPositions[i] || 0;
+                const ratio = scaleLength > 0 ? pos / scaleLength : 0;
+                const oldInterp = oldNut + (oldBridge - oldNut) * ratio;
+                const newInterp = nutHeight + (bridgeHeight - nutHeight) * ratio;
+                return h + (newInterp - oldInterp);
             });
         }
 
@@ -745,7 +1111,7 @@
             'B': '#FF3399'      // Rose
         };
         let currentNoteSystem = 'western';
-        let baseNoteIndex = 2; // C is default Sa
+        let baseNoteIndex = 2; // D as Sa (NOTE_NAMES index 2)
 
         function initializeBaseNoteSelect() {
             const select = document.getElementById('baseNote');
@@ -811,15 +1177,6 @@
                     0.01 * Math.sin(2 * Math.PI * freq * 10 * time)) * Math.exp(-1 * time); // Decay
             }
 
-            // Create a filter to shape the noise
-            const filter = audioContext.createBiquadFilter();
-            filter.type = 'highpass';
-            filter.frequency.value = 800; // Cut off low frequencies
-
-            // Connect noise to filter and then to gain
-            filter.connect(gainNode);
-
-            // Connect pluck sound to gain
             const source = audioContext.createBufferSource();
             source.buffer = buffer;
             source.connect(gainNode);
@@ -943,7 +1300,7 @@
                     input.dataset.fret = fret;
                     input.style.left = `${positionPercent}%`;
                     input.style.bottom = '-45px'; // Position relative to bottom
-                    input.addEventListener('input', handleFretAdjustment);
+                    input.addEventListener('change', handleFretAdjustment);
                     fretboard.appendChild(input);
 
                     // Move cents label to bottom
@@ -1011,24 +1368,46 @@
         }
 
         function handleFretAdjustment(e) {
-            const fret = parseInt(e.target.dataset.fret);
+            const fret = parseInt(e.target.dataset.fret, 10);
             const newSpace = parseFloat(e.target.value);
-
-            // Update current fret position
-            customFretPositions[fret] = customFretPositions[fret - 1] + newSpace;
-
-            // Maintain subsequent frets
-            for (let i = fret + 1; i < customFretPositions.length; i++) {
-                customFretPositions[i] = customFretPositions[i - 1] +
-                    (customFretPositions[i] - customFretPositions[i - 1]);
+            if (!Number.isInteger(fret) || fret < 1 || !isValidNumber(newSpace) || newSpace < MIN_FRET_GAP_MM) {
+                return;
             }
+
+            const prev = customFretPositions[fret - 1];
+            const oldPos = customFretPositions[fret];
+            const last = customFretPositions[customFretPositions.length - 1];
+            const maxLast = scaleLength - MIN_REMAINING_STRING_MM;
+            let nextPos = prev + newSpace;
+            const delta = nextPos - oldPos;
+            const projectedLast = last + delta;
+
+            if (projectedLast > maxLast) {
+                nextPos = oldPos + (maxLast - last);
+                if (nextPos < prev + MIN_FRET_GAP_MM) {
+                    return;
+                }
+            }
+
+            const appliedDelta = nextPos - oldPos;
+            customFretPositions[fret] = nextPos;
+            for (let i = fret + 1; i < customFretPositions.length; i++) {
+                customFretPositions[i] += appliedDelta;
+            }
+
+            markCustomPreset();
+            applySaPaStringTunings();
             createFretboard();
-            updateSideView(); // Add this line to update side view
+            updateSideView();
+            const input = document.querySelector(`.spacer-input[data-fret="${fret}"]`);
+            if (input) {
+                input.focus();
+            }
         }
 
         // Add new function to update side view
         function updateSideView() {
-            document.querySelectorAll('.fret-height-input').forEach(el => el.remove());
+            document.querySelectorAll('.fret-height-input, .fret-label').forEach(el => el.remove());
             
             const container = document.querySelector('.side-view-container');
             const svg = document.getElementById('sideViewSvg');
@@ -1076,12 +1455,13 @@
             drawLine(linesGroup, startX, nutTopY, endX, bridgeTopY, 'side-string');
             
             // Get last fret position for x coordinate
-            const lastFretX = startX + (customFretPositions[numberOfFrets] * mmToPixels);
+            const lastPos = customFretPositions[numberOfFrets] ??
+                customFretPositions[customFretPositions.length - 1] ?? 0;
+            const lastFretX = startX + (lastPos * mmToPixels);
             
-            // Add second string line with scaled distance (85mm * scale)
-            const stringGap = 85 * mmToPixels;
-            drawLine(linesGroup, startX, nutTopY + stringGap, lastFretX, 
-                    getIntersectionHeight(lastFretX, startX, endX, nutTopY, bridgeTopY) + stringGap, 
+            const waxDepthPx = nutHeight * WAX_BED_DEPTH_RATIO * mmToPixels;
+            drawLine(linesGroup, startX, nutTopY + waxDepthPx, lastFretX,
+                    getIntersectionHeight(lastFretX, startX, endX, nutTopY, bridgeTopY) + waxDepthPx,
                     'bottom-wax-overlay');
                     
             let prevX = startX;
@@ -1092,7 +1472,7 @@
                 if (index === 0) return;
 
                 const x = startX + (pos * mmToPixels);
-                const height = fretHeights[index];
+                const height = isValidNumber(fretHeights[index]) ? fretHeights[index] : interpolateHeightAt(pos);
                 const y = baseY - (height * mmToPixels);
 
                 // Calculate intersections
@@ -1103,14 +1483,19 @@
                 drawLine(linesGroup, x, baseY, x, y, 'side-fret-line');
                 drawLine(linesGroup, x, y, endX, bridgeTopY, 'side-connecting-line');
 
-                // Add segment measurement scaled to pixels
-                const segmentLength = (pos - (index === 1 ? 0 : customFretPositions[index - 1]));
+                // Horizontal gap along the board (same 1D scale as fret positions).
+                const boardSegmentMm = (pos - (index === 1 ? 0 : customFretPositions[index - 1]));
+                const stringSlope = (bridgeHeight - nutHeight) / scaleLength;
+                const stringHeightChange = boardSegmentMm * stringSlope;
+                const stringPathMm = Math.sqrt(
+                    Math.pow(boardSegmentMm, 2) + Math.pow(stringHeightChange, 2)
+                );
                 const stringLineY = getIntersectionHeight((prevX + x) / 2, startX, endX, nutTopY, bridgeTopY);
                 
                 addText(labelsGroup,
                     (prevX + x) / 2,
                     stringLineY - 20,
-                    `${segmentLength.toFixed(4)}`,
+                    `${stringPathMm.toFixed(4)}`,
                     'segment-label'
                 );
 
@@ -1143,22 +1528,12 @@
                     'height-label'
                 );
 
-                // Add height input with proper position scaling
-                addHeightInput(container, x / mmToPixels, height, index);
+                addHeightInput(sideView, x, height, index);
 
-                // Calculate bottom segment with proper scaling
-                const stringSlope = (bridgeHeight - nutHeight) / scaleLength;
-                const topSegmentLength = segmentLength;
-                const stringHeightChange = topSegmentLength * stringSlope;
-                const bottomSegmentLength = Math.sqrt(
-                    Math.pow(topSegmentLength, 2) - Math.pow(stringHeightChange, 2)
-                );
-
-                // Add bottom segment measurement
                 addText(labelsGroup,
                     (prevX + x) / 2,
                     baseY + 20,
-                    `${bottomSegmentLength.toFixed(4)}`,
+                    `${boardSegmentMm.toFixed(4)}`,
                     'bottom-segment-label'
                 );
 
@@ -1174,7 +1549,8 @@
                 if (index === 0) return;
 
                 const x = startX + (pos * mmToPixels);
-                const y = baseY - (fretHeights[index] * mmToPixels);
+                const arcHeight = isValidNumber(fretHeights[index]) ? fretHeights[index] : interpolateHeightAt(pos);
+                const y = baseY - (arcHeight * mmToPixels);
 
                 // Draw arc between current and previous points
                 drawArc(linesGroup, prevX, prevY, x, y, 'side-arc');
@@ -1249,75 +1625,43 @@
             return textElement;
         }
 
-        function addHeightInput(container, x, height, index) {
-            // Add the fret label
+        function addHeightInput(parent, xPx, height, index) {
             const label = document.createElement('div');
             label.className = 'fret-label';
-            label.style.left = `${x * mmToPixels}px`;
+            label.style.left = `${xPx}px`;
             label.style.bottom = '75px';
             label.textContent = index.toString();
-            container.appendChild(label);
+            parent.appendChild(label);
 
             const input = document.createElement('input');
             input.type = 'number';
             input.className = 'fret-height-input';
-            input.value = height.toFixed(3); // 3 decimal places
+            input.value = height.toFixed(3);
             input.min = Math.min(nutHeight, bridgeHeight);
             input.max = Math.max(nutHeight, bridgeHeight) * 1.5;
-            input.step = '0.001'; // Smaller step for more precise control
+            input.step = '0.001';
             input.dataset.fretIndex = index;
-            input.style.left = `${x * mmToPixels}px`;  // Scale position
+            input.style.left = `${xPx}px`;
             input.style.bottom = '55px';
-            
-            // Add input event listener with immediate validation
-            input.addEventListener('input', function(e) {
-            const newHeight = parseFloat(e.target.value);
-            if (!isNaN(newHeight) && newHeight >= input.min && newHeight <= input.max) {
-                // console.log(`Updating fret ${index} height from ${fretHeights[index]}mm to ${newHeight}mm`);
-                fretHeights[index] = newHeight;
+
+            input.addEventListener('change', function(e) {
+                const newHeight = parseFloat(e.target.value);
+                const min = parseFloat(input.min);
+                const max = parseFloat(input.max);
+                if (!isValidNumber(newHeight)) return;
+                fretHeights[index] = clamp(newHeight, min, max);
                 updateSideView();
-            }
             });
-            
-            container.appendChild(input);
+
+            parent.appendChild(input);
         }
 
-        // Add new function to initialize fret heights
         function initializeFretHeights() {
-            // console.log('Initializing fret heights...');
             fretHeights = Array(numberOfFrets + 1).fill(0).map((_, i) => {
                 if (i === 0) return nutHeight;
-                
-                // Calculate linear interpolation between nut and bridge height
-                const ratio = customFretPositions[i] / scaleLength;
-                const height = nutHeight + (bridgeHeight - nutHeight) * ratio;
-                //console.log(`Fret ${i}: pos=${customFretPositions[i]}mm, ratio=${ratio}, height=${height}mm`);
-                return height;
+                return interpolateHeightAt(customFretPositions[i] || 0);
             });
-        }
-
-        // Add handler for fret height changes
-        function handleFretHeightChange(e) {
-            const index = parseInt(e.target.dataset.fretIndex);
-            const newHeight = parseFloat(e.target.value);
-            //console.log('Changing height for fret', index, 'to', newHeight);
-            
-            if (isNaN(newHeight)) {
-                console.error('Invalid height value');
-                return;
-            }
-            
-            // Update height in the fretHeights array
-            fretHeights[index] = newHeight;
-            //console.log('Updated fretHeights array:', fretHeights);
-            
-            // Force complete redraw
-            updateSideView();
-        }
-
-        // Add function to calculate distance between points
-        function getDistance(x1, y1, x2, y2) {
-            return Number(Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2)).toFixed(4));
+            return fretHeights;
         }
 
         // Add function to calculate delta (difference) between points
@@ -1332,30 +1676,47 @@
 
         // Event listeners
         document.getElementById('scaleLength').addEventListener('input', e => {
-            scaleLength = parseFloat(e.target.value);
-            customFretPositions = Array.from({ length: 25 }, (_, i) => calculateStandardFretPosition(i));
+            const next = parseFloat(e.target.value);
+            if (!isValidNumber(next) || next < 100) return;
+            const oldScale = scaleLength;
+            scaleLength = next;
+            if (currentPresetId !== 'custom') {
+                applyIntonationPreset(currentPresetId);
+            } else {
+                scaleFretPositions(oldScale, scaleLength);
+                syncFretArrays();
+                applySaPaStringTunings();
+                createFretboard();
+                updateSideView();
+            }
+        });
+
+        document.getElementById('stringCount').addEventListener('input', e => {
+            const next = parseInt(e.target.value, 10);
+            if (!Number.isInteger(next) || next < 1 || next > 6) return;
+            numberOfStrings = next;
+            applySaPaStringTunings();
             createFretboard();
             updateSideView();
         });
 
-        document.querySelectorAll('.open-freq').forEach((input, i) => {
-            input.addEventListener('input', e => {
-                strings[i].openFreq = parseFloat(e.target.value);
-                createFretboard();
-            });
-        });
-
-        // Add new event listeners
-        document.getElementById('stringCount').addEventListener('input', e => {
-            numberOfStrings = parseInt(e.target.value);
-            initializeStrings();
-            createFretboard();
-        });
-
         document.getElementById('fretCount').addEventListener('input', e => {
-            numberOfFrets = parseInt(e.target.value);
-            updateFretPositions();
-            createFretboard();
+            const next = parseInt(e.target.value, 10);
+            if (!Number.isInteger(next) || next < 1 || next > 30) return;
+            numberOfFrets = next;
+            if (currentPresetId !== 'custom') {
+                applyIntonationPreset(currentPresetId);
+            } else {
+                syncFretArrays();
+                applySaPaStringTunings();
+                createFretboard();
+                updateSideView();
+            }
+        });
+
+        document.getElementById('intonationPreset').addEventListener('change', (e) => {
+            if (e.target.value === 'custom') return;
+            applyIntonationPreset(e.target.value);
         });
 
         document.getElementById('noteSystem').addEventListener('change', (e) => {
@@ -1369,26 +1730,29 @@
         });
 
         document.getElementById('nutHeight').addEventListener('input', e => {
-            nutHeight = parseFloat(e.target.value);
+            const next = parseFloat(e.target.value);
+            if (!isValidNumber(next) || next < 1) return;
+            const oldNut = nutHeight;
+            nutHeight = next;
+            shiftFretHeightsForNutBridge(oldNut, bridgeHeight);
             updateSideView();
         });
 
         document.getElementById('bridgeHeight').addEventListener('input', e => {
-            bridgeHeight = parseFloat(e.target.value);
+            const next = parseFloat(e.target.value);
+            if (!isValidNumber(next) || next < 1) return;
+            const oldBridge = bridgeHeight;
+            bridgeHeight = next;
+            shiftFretHeightsForNutBridge(nutHeight, oldBridge);
             updateSideView();
         });
 
-        // Modified initialization
         window.onload = function () {
-            initializeStrings();
-            updateFretPositions();
+            populatePresetSelect();
+            initializeStrings(true);
             initializeBaseNoteSelect();
-            initializeFretHeights();
-            createFretboard();
-            updateSideView();
+            applyIntonationPreset('equal-temperament');
         };
-
-        createFretboard();
 
         function handleNotePlay(e) {
             let freq;
@@ -1398,8 +1762,8 @@
                 freq = parseFloat(e.target.dataset.freq);
             }
             
-            if (freq) {
-                e.preventDefault(); // Prevent double triggers
+            if (isValidNumber(freq) && freq > 0) {
+                e.preventDefault();
                 playNote(freq);
             }
         }
@@ -1412,8 +1776,6 @@
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
             }
             audioContext.resume().then(() => {
-                //console.log("AudioContext ready");
-                // Play a silent note to initialize audio on mobile
                 const silent = audioContext.createOscillator();
                 const gain = audioContext.createGain();
                 gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
@@ -1424,7 +1786,6 @@
             });
         });
 
-        // Add cleanup on page unload
         window.addEventListener('beforeunload', () => {
             if (audioContext) {
                 activeNodes.forEach(node => {
@@ -1432,17 +1793,6 @@
                     node.source.disconnect();
                 });
                 audioContext.close();
-            }
-        });
-
-        document.getElementById('startAudio').addEventListener('click', function () {
-            if (!audioContext) {
-                audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                //console.log("AudioContext started");
-            } else {
-                audioContext.resume().then(() => {
-                    //console.log("AudioContext resumed");
-                });
             }
         });
 
@@ -1460,22 +1810,16 @@
             numberOfFrets = 24;
             document.getElementById('fretCount').value = numberOfFrets;
 
-            // Reset strings to default tuning
-            initializeStrings();
+            saMidi = DEFAULT_SA_MIDI;
+            currentNoteSystem = 'western';
+            document.getElementById('noteSystem').value = currentNoteSystem;
 
-            // Reset fret positions to standard equal temperament
-            updateFretPositions();
-
-            // Reset nut and bridge height
             nutHeight = 30;
             bridgeHeight = 43;
             document.getElementById('nutHeight').value = nutHeight;
             document.getElementById('bridgeHeight').value = bridgeHeight;
 
-            // Rebuild the fretboard
-            createFretboard();
-            initializeFretHeights();
-            updateSideView();
+            applyIntonationPreset('equal-temperament');
         }
 
         // Add event listener for reset button
@@ -1495,7 +1839,11 @@
                     name: s.name
                 })),
                 fretPositions: customFretPositions,
-                fretHeights: fretHeights
+                fretHeights: fretHeights,
+                noteSystem: currentNoteSystem,
+                baseNoteIndex: baseNoteIndex,
+                presetId: currentPresetId,
+                saMidi: saMidi
             };
 
             const blob = new Blob([JSON.stringify(parameters, null, 2)], { type: 'application/json' });
@@ -1517,24 +1865,86 @@
             reader.onload = function (e) {
                 try {
                     const parameters = JSON.parse(e.target.result);
-                    // Update scale length
-                    scaleLength = parameters.scaleLength;
+                    if (!parameters || typeof parameters !== 'object') {
+                        throw new Error('Invalid parameters file');
+                    }
+
+                    if (isValidNumber(parameters.scaleLength) && parameters.scaleLength >= 100) {
+                        scaleLength = parameters.scaleLength;
+                    }
+                    if (isValidNumber(parameters.nutHeight) && parameters.nutHeight >= 1) {
+                        nutHeight = parameters.nutHeight;
+                    }
+                    if (isValidNumber(parameters.bridgeHeight) && parameters.bridgeHeight >= 1) {
+                        bridgeHeight = parameters.bridgeHeight;
+                    }
+
+                    if (Number.isInteger(parameters.numberOfStrings)) {
+                        numberOfStrings = clamp(parameters.numberOfStrings, 1, 6);
+                    }
+                    if (Number.isInteger(parameters.numberOfFrets)) {
+                        numberOfFrets = clamp(parameters.numberOfFrets, 1, 30);
+                    } else if (Array.isArray(parameters.fretPositions) && parameters.fretPositions.length > 1) {
+                        numberOfFrets = clamp(parameters.fretPositions.length - 1, 1, 30);
+                    }
+
                     document.getElementById('scaleLength').value = scaleLength;
-                    // Update nut and bridge height
-                    nutHeight = parameters.nutHeight;
-                    bridgeHeight = parameters.bridgeHeight;
                     document.getElementById('nutHeight').value = nutHeight;
                     document.getElementById('bridgeHeight').value = bridgeHeight;
-                    // Update string frequencies
-                    parameters.strings.forEach((s, i) => {
-                        strings[i].openFreq = s.openFreq;
-                        document.querySelectorAll('.open-freq')[i].value = s.openFreq;
-                    });
-                    // Update fret positions
-                    customFretPositions = parameters.fretPositions;
-                    // Update fret heights
-                    fretHeights = parameters.fretHeights || initializeFretHeights();
-                    // Rebuild fretboard
+                    document.getElementById('stringCount').value = numberOfStrings;
+                    document.getElementById('fretCount').value = numberOfFrets;
+
+                    if (Number.isInteger(parameters.saMidi) &&
+                        parameters.saMidi >= SA_MIDI_MIN &&
+                        parameters.saMidi <= SA_MIDI_MAX) {
+                        saMidi = parameters.saMidi;
+                    } else if (Array.isArray(parameters.strings) && parameters.strings.length) {
+                        const melody = parameters.strings[parameters.strings.length - 1];
+                        if (melody && isValidNumber(melody.openFreq) && melody.openFreq > 0) {
+                            saMidi = clamp(nearestMidi(melody.openFreq), SA_MIDI_MIN, SA_MIDI_MAX);
+                        }
+                    }
+
+                    if (Array.isArray(parameters.fretPositions) && parameters.fretPositions.length) {
+                        customFretPositions = parameters.fretPositions.map((p, i) => {
+                            const n = Number(p);
+                            return isValidNumber(n) ? n : calculateStandardFretPosition(i);
+                        });
+                    } else {
+                        customFretPositions = [];
+                    }
+
+                    if (Array.isArray(parameters.fretHeights) && parameters.fretHeights.length) {
+                        fretHeights = parameters.fretHeights.map((h, i) => {
+                            const n = Number(h);
+                            return isValidNumber(n) ? n : interpolateHeightAt(customFretPositions[i] || 0);
+                        });
+                    } else {
+                        fretHeights = [];
+                    }
+
+                    if (parameters.noteSystem === 'western' || parameters.noteSystem === 'carnatic') {
+                        currentNoteSystem = parameters.noteSystem;
+                        document.getElementById('noteSystem').value = currentNoteSystem;
+                    }
+                    if (Number.isInteger(parameters.baseNoteIndex) &&
+                        parameters.baseNoteIndex >= 0 &&
+                        parameters.baseNoteIndex < NOTE_NAMES.length) {
+                        baseNoteIndex = parameters.baseNoteIndex;
+                        document.getElementById('baseNote').value = String(baseNoteIndex);
+                    }
+
+                    if (parameters.presetId && getPreset(parameters.presetId)) {
+                        currentPresetId = parameters.presetId;
+                    } else {
+                        currentPresetId = 'custom';
+                    }
+                    const presetSelect = document.getElementById('intonationPreset');
+                    if (presetSelect) presetSelect.value = currentPresetId;
+                    updatePresetDescription();
+
+                    syncFretArrays();
+                    applySaPaStringTunings();
                     createFretboard();
                     updateSideView();
                 } catch (error) {
@@ -1554,6 +1964,7 @@
         document.getElementById('importFile').addEventListener('change', (e) => {
             if (e.target.files.length > 0) {
                 importParameters(e.target.files[0]);
+                e.target.value = '';
             }
         }); 
 
@@ -1566,23 +1977,10 @@
             }, 250);
         });
 
-        // Add new function to calculate height at any point along the reference line
-        function calculateReferenceHeight(ratio) {
-            const height = nutHeight + (bridgeHeight - nutHeight) * ratio;
-            //console.log(`Calculating reference height at ratio ${ratio}: ${height}mm`);
-            return height;
-        }
-
-        function getBaseSegmentLength(x1, y1, x2, y2) {
-            // Calculate base (horizontal) segment length using Pythagorean theorem
-            const stringLength = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
-            const heightDiff = Math.abs(y2 - y1);
-            return Math.sqrt(stringLength * stringLength - heightDiff * heightDiff);
-        }
-
         function getIntersectionHeight(x, startX, endX, startY, endY) {
-            // Calculate height where vertical line at x intersects string line
-            const ratio = (x - startX) / (endX - startX);
+            const span = endX - startX;
+            if (span === 0) return startY;
+            const ratio = (x - startX) / span;
             return Number((startY + (endY - startY) * ratio).toFixed(4));
         }
 
@@ -1609,7 +2007,8 @@
             
             // Add fill path between arc and second string line
             const fillPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            fillPath.setAttribute('d', `${d} L ${x2} ${endY + (nutHeight*0.4)*mmToPixels} L ${x1} ${startY + (nutHeight*0.4)*mmToPixels} Z`);
+            const waxDepthPx = nutHeight * WAX_BED_DEPTH_RATIO * mmToPixels;
+            fillPath.setAttribute('d', `${d} L ${x2} ${endY + waxDepthPx} L ${x1} ${startY + waxDepthPx} Z`);
             fillPath.setAttribute('fill', 'url(#crossHatch)');
             fillPath.setAttribute('stroke', 'none');
             fillPath.setAttribute('opacity', '0.8');
@@ -1765,7 +2164,6 @@
         <nav>
             <ul>
                 <li><a href="/">Home</a></li>
-                <!-- other navigation links -->
             </ul>
         </nav>
         Copyright © 2024 <a href="https://github.com/viswesr" style="color: #ffd700; text-decoration: none;">viswesr</a>. All rights reserved.
