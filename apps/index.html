@@ -44,6 +44,14 @@
         .nav-container a:hover {
             color: var(--accent-color);
         }
+        .nav-container .brand {
+            color: #fff;
+            text-decoration: none;
+        }
+        .nav-container a[aria-current="page"] {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
         main {
             max-width: 1100px;
             margin: 2.5rem auto;
@@ -238,18 +246,18 @@
 
     <header>
         <div class="nav-container">
-            <div><strong>Saraswati Veena</strong></div>
+            <a href="/" class="brand"><strong>Saraswati Veena</strong></a>
             <nav>
-                <a href="#">Home</a>
-                <a href="#">Tools</a>
-                <a href="#">Apps</a>
+                <a href="/">Home</a>
+                <a href="/veena-fret-position/">Tools</a>
+                <a href="/apps/" aria-current="page">Apps</a>
             </nav>
         </div>
     </header>
 
     <main>
         <div class="breadcrumb">
-            <a href="#">← Home</a> / <a href="#">Tools</a> / Apps / Shrutisangamam: Shruti Box & Veena Chromatic Tuner
+            <a href="/">← Home</a> / <a href="/veena-fret-position/">Tools</a> / Apps / Shrutisangamam: Shruti Box & Veena Chromatic Tuner
         </div>
 
         <h1>Shrutisangamam: Shruti Box & Veena Chromatic Tuner</h1>
@@ -415,7 +423,7 @@
         <!-- Workflow Note -->
         <div class="workflow-note">
             <h3>Recommended Practice Workflow</h3>
-            <p>Tune your instrument's open strings and check your intonation accuracy using the <strong>Veena Chromatic Tuner</strong>. Once set, keep <strong>Shrutisangamam: Shruti Box</strong> running in the background to maintain a rich, breathing drone against which you can evaluate every fret and swara. For scientific calculations of fret layouts, explore the <a href="#" style="color: var(--primary-color); font-weight: 600;">Fret Position & Height Explorer</a>.</p>
+            <p>Tune your instrument's open strings and check your intonation accuracy using the <strong>Veena Chromatic Tuner</strong>. Once set, keep <strong>Shrutisangamam: Shruti Box</strong> running in the background to maintain a rich, breathing drone against which you can evaluate every fret and swara. For scientific calculations of fret layouts, explore the <a href="/veena-fret-position/" style="color: var(--primary-color); font-weight: 600;">Fret Position & Height Explorer</a>.</p>
         </div>
     </main>
 
