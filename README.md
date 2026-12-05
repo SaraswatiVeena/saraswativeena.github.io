@@ -1,4 +1,4 @@
-# saraswativeena.github.io
+# Saraswativeena.github.io
 
 ## Veena Fret Position Explorer
 

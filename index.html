@@ -4,159 +4,103 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Saraswathi Veena">
-    <meta name="keywords" content="Saraswathi Veena, Vina, Melam, Frets, Veena Bridge, Mettu, Indian classical music, Carnatic music, musical instruments">
+    <meta name="description" content="About the Saraswati Veena, with interactive tools for exploring fret positions and heights.">
+    <meta name="keywords" content="Saraswati Veena, Vina, Melam, Frets, Veena Bridge, Mettu, Indian classical music, Carnatic music, musical instruments">
+    <meta name="theme-color" content="#2d1a0f">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Saraswati Veena">
+    <meta property="og:description" content="About the Saraswati Veena, with interactive tools for exploring fret positions and heights.">
     <meta name="author" content="https://github.com/viswesr">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4147666096923951" crossorigin="anonymous"></script>
-    <title>Saraswathi Veena</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: Arial, sans-serif;
-            background: #f0f0f0;
-            color: #333;
-        }
-
-        header {
-            background: linear-gradient(to bottom, #2d1a0f, #3d2a1f);
-            color: white;
-            padding: 20px;
-            text-align: center;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-
-        header h1 {
-            margin: 0;
-            font-size: 2.5em;
-        }
-
-        nav {
-            background: #444;
-            color: white;
-            padding: 10px;
-            text-align: center;
-        }
-
-        nav ul {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-        }
-
-        nav ul li {
-            display: inline;
-        }
-
-        nav ul li a {
-            color: white;
-            text-decoration: none;
-            font-weight: bold;
-        }
-
-        nav ul li a:hover {
-            text-decoration: underline;
-        }
-
-        main {
-            padding: 20px;
-            max-width: 800px;
-            margin: 0 auto;
-            background: white;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            border-radius: 8px;
-        }
-
-        main h1 {
-            font-size: 2em;
-            margin-bottom: 20px;
-        }
-
-        main section {
-            margin-bottom: 20px;
-        }
-
-        main section h2 {
-            font-size: 1.5em;
-            margin-bottom: 10px;
-            color: #2d1a0f;
-        }
-
-        main section p {
-            font-size: 1em;
-            line-height: 1.6;
-        }
-
-        main section ul {
-            list-style: disc;
-            padding-left: 20px;
-        }
-
-        footer {
-            background: linear-gradient(to top, #2d1a0f, #3d2a1f);
-            color: white;
-            text-align: center;
-            padding: 15px;
-            margin-top: 30px;
-            font-size: 0.9em;
-            opacity: 0.9;
-        }
-
-        footer a {
-            color: #ffd700;
-            text-decoration: none;
-        }
-
-        footer a:hover {
-            text-decoration: underline;
-        }
-    </style>
+    <title>Saraswati Veena</title>
+    <link rel="stylesheet" href="/assets/site.css">
 </head>
 
 <body>
     <header>
-        <h1>Saraswathi Veena</h1>
+        <h1>Saraswati Veena</h1>
     </header>
 
-    <nav>
-        <ul>
-            <li><a href="/veena-fret-position/index.html">Veena Fret Position and Height Explorer</a></li>
-            <!-- other navigation links -->
-        </ul>
-    </nav>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <nav aria-label="Main">
+                <h2>Tools</h2>
+                <ul>
+                    <li><a href="/veena-fret-position/">Fret Position &amp; Height Explorer</a></li>
+                    <!-- More tools will be added here -->
+                </ul>
+                <h2>Apps</h2>
+                <ul>
+                    <li><a href="/apps/">ShrutiBox &amp; Veena Tuner</a></li>
+                </ul>
+                <h2>On this page</h2>
+                <ul>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#history">History</a></li>
+                    <li><a href="#anatomy">Parts</a></li>
+                    <li><a href="#playing">Playing &amp; tuning</a></li>
+                    <li><a href="#features">Key features</a></li>
+                </ul>
+            </nav>
+        </aside>
 
     <main>
-        <section>
+        <section id="about">
             <h2>About the Instrument</h2>
-            <p>The Saraswathi Veena is one of the most ancient musical instruments of India. This plucked string instrument belongs to the lute family and plays an important role in Carnatic classical music.</p>
+            <p class="lead">The Saraswathi Veena is a large plucked-string instrument of South India and one of the central voices of Carnatic classical music. Its deep, sustained tone and its ability to glide smoothly between notes make it the instrument that comes closest to imitating the human voice.</p>
+            <p>It is named after Saraswati, the goddess of learning and the arts, who is traditionally pictured holding a veena. A concert veena is played seated, with the resonator resting on the floor. The right hand plucks the strings, while the left hand presses and pulls them over the frets.</p>
         </section>
 
-        <section>
-            <h2>Key Features</h2>
+        <section id="history">
+            <h2>A Brief History</h2>
+            <p>Stringed instruments called <em>veena</em> are mentioned in Indian texts from the earliest centuries, but the word has covered many different instruments over time, from arched harps to stick zithers. The form played today is a fretted lute that developed in the Tamil-speaking south.</p>
+            <p>The modern 24-fret design is traditionally attributed to Govinda Dikshitar, minister and music scholar at the court of Raghunatha Nayak, the ruler of Thanjavur in the early 17th century. Working under Raghunatha Nayak's patronage, he is said to have fixed the frets in place so that the instrument could play the full range of ragas. For this reason the instrument is also known as the Raghunatha Veena. Thanjavur remains closely tied to the veena, and the Thanjavur style of making is still highly regarded.</p>
+        </section>
+
+        <section id="anatomy">
+            <h2>Parts of the Veena</h2>
+            <dl>
+                <dt>Kudam (resonator)</dt>
+                <dd>The large, rounded bowl at the base that amplifies the sound. It is usually carved from a single block of jackfruit wood.</dd>
+                <dt>Dandi (neck)</dt>
+                <dd>The long, hollow neck that carries the frets. On the traditional design it is carved in one piece with the resonator.</dd>
+                <dt>Frets (mettu)</dt>
+                <dd>24 metal frets set in a bed of wax, sometimes mixed with powdered charcoal. Because wax can be reshaped, a maker can nudge each fret by a small amount to fine-tune the intonation.</dd>
+                <dt>Bridge (kudurai)</dt>
+                <dd>A curved metal plate on the resonator. The strings graze its surface as they vibrate, which gives the veena its bright, singing shimmer.</dd>
+                <dt>Strings</dt>
+                <dd>Four main playing strings run over the frets. Three thinner drone strings (<em>talam</em>) run alongside the neck and are plucked with the little finger to mark the rhythm.</dd>
+                <dt>Yali and gourd</dt>
+                <dd>The scroll at the end of the neck is usually carved as a mythical lion-like creature, the <em>yali</em>. A smaller gourd under the neck helps balance the instrument and adds some resonance.</dd>
+            </dl>
+        </section>
+
+        <section id="playing">
+            <h2>How It Is Played and Tuned</h2>
+            <p>The four main strings are tuned in the pattern Sa, Pa, lower Sa, lower Pa. Sa is the tonic and Pa is the fifth above it. The player can pick any pitch for Sa, so the whole instrument is transposed to suit the singer or the concert. Each string is tuned to the pitch ratio that sounds clean to the ear, not to a fixed Western tuning.</p>
+            <p>The defining technique is the <em>gamaka</em>, an ornament made by pulling or sliding a string sideways along a fret so the pitch bends. Carnatic ragas are defined as much by their gamakas as by their notes, so the veena's long strings and tall frets are built to allow wide, controlled bends.</p>
+            <p>Each fret is a little higher than the last, so the strings slope upward towards the bridge. This is why fret height matters on a veena more than on a guitar. A fret that is too high or too low will make a note buzz or die, which is exactly what the height tool below lets you check.</p>
+        </section>
+
+        <section id="features">
+            <h2>Key Features at a Glance</h2>
             <ul>
-                <li>Large resonator (kudam) enhancing the instrument's characteristic tone</li>
-                <li>24 fixed metal frets</li>
+                <li>Large resonator (kudam) that gives the instrument its characteristic tone</li>
+                <li>24 fixed metal frets, set in wax and adjustable</li>
                 <li>Four main playing strings and three talam / drone strings</li>
                 <li>Curved bridge plate that produces the unique timbre</li>
+                <li>Sloped string path, rising from the nut to the bridge</li>
+                <li>Intonation based on ragas and just intervals, not a fixed twelve-tone grid</li>
             </ul>
         </section>
 
-        <section>
-            <h2>Tools</h2>
-            <p>Explore our interactive tools:</p>
-            <ul>
-                <li><a href="/veena-fret-position/">Veena Fret Position Explorer</a></li>
-                <!-- More tools will be added here -->
-            </ul>
-        </section>
     </main>
+    </div>
 
     <footer>
-        Copyright © 2024 
-        <a href="https://github.com/viswesr">github.com/viswesr</a>. All rights reserved.
+        Copyright © 2024–2026 
+        <a href="https://github.com/viswesr" rel="noopener">github.com/viswesr</a>. All rights reserved.
     </footer>
 </body>
 

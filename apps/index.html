@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shrutisangamam: Shruti Box & Veena Chromatic Tuner | Saraswati Veena Apps</title>
+    <style>
+        :root {
+            --primary-color: #1a252f;
+            --accent-color: #d35400;
+            --bg-color: #f4f6f8;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --text-light: #555555;
+            --border-color: #e2e8f0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: var(--primary-color);
+            color: #fff;
+            padding: 1.25rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .nav-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .nav-container a {
+            color: #fff;
+            text-decoration: none;
+            margin-left: 1.5rem;
+            font-size: 0.95rem;
+        }
+        .nav-container a:hover {
+            color: var(--accent-color);
+        }
+        main {
+            max-width: 1100px;
+            margin: 2.5rem auto;
+            padding: 0 1.5rem;
+        }
+        .breadcrumb {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+        }
+        .breadcrumb a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            font-size: 2.4rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+        }
+        .subtitle {
+            font-size: 1.15rem;
+            color: var(--text-light);
+            margin-bottom: 2.5rem;
+        }
+        .app-card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            padding: 2.5rem;
+            margin-bottom: 2.5rem;
+            border: 1px solid var(--border-color);
+        }
+        .app-header-flex {
+            display: flex;
+            gap: 2rem;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 768px) {
+            .app-header-flex {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+        }
+        .app-icon-link {
+            flex-shrink: 0;
+        }
+        .app-logo {
+            width: 110px;
+            height: 110px;
+            border-radius: 22px;
+            object-fit: cover;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s;
+            display: block;
+        }
+        .app-logo:hover {
+            transform: scale(1.03);
+        }
+        .app-card h2 {
+            color: var(--primary-color);
+            margin-top: 0;
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+        .app-description {
+            font-size: 1.05rem;
+            color: var(--text-color);
+            margin-bottom: 1rem;
+        }
+        .download-links {
+            margin: 1.25rem 0;
+        }
+        .btn {
+            display: inline-block;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            text-decoration: none;
+            margin-right: 0.75rem;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn:hover {
+            background-color: var(--accent-color);
+            transform: translateY(-1px);
+        }
+        /* Screenshot Gallery Styles */
+        .screenshot-gallery {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .screenshot-gallery h4 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+        }
+        .screenshots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        .screenshot-link {
+            display: block;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .screenshot-link:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+        .screenshot-img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 9/19.5;
+            object-fit: contain;
+            background: #111;
+            display: block;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        .feature-box {
+            background: #fafbfc;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-color);
+            padding: 1.25rem;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.95rem;
+        }
+        .feature-box h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            font-size: 1.05rem;
+            margin-bottom: 0.6rem;
+        }
+        .feature-box ul {
+            margin: 0.4rem 0 0 1.2rem;
+            padding: 0;
+        }
+        .feature-box li {
+            margin-bottom: 0.3rem;
+        }
+        .workflow-note {
+            background: #eef2f7;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid var(--primary-color);
+            padding: 1.75rem;
+            border-radius: 0 6px 6px 0;
+            margin-top: 3rem;
+        }
+        .workflow-note h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+        }
+        footer {
+            text-align: center;
+            padding: 2.5rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border-color);
+            margin-top: 4rem;
+            background-color: #ffffff;
+        }
+        footer a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+        footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="nav-container">
+            <div><strong>Saraswati Veena</strong></div>
+            <nav>
+                <a href="#">Home</a>
+                <a href="#">Tools</a>
+                <a href="#">Apps</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="breadcrumb">
+            <a href="#">← Home</a> / <a href="#">Tools</a> / Apps / Shrutisangamam: Shruti Box & Veena Chromatic Tuner
+        </div>
+
+        <h1>Shrutisangamam: Shruti Box & Veena Chromatic Tuner</h1>
+        <p class="subtitle">Precision digital sound engines and tuning suites engineered specifically for Carnatic music practitioners, string instrumentalists, vocalists, and master instrument makers.</p>
+
+        <!-- App 1: Shrutisangamam: Shruti Box -->
+        <div class="app-card" id="shrutibox">
+            <div class="app-header-flex">
+                <a href="https://apps.apple.com/in/app/shrutisangamam-shruti-box/id6814318661" class="app-icon-link" target="_blank" title="View Shrutisangamam on the App Store">
+                    <img src="../assets/apps/shrutisangamam/icon.jpg" alt="Shrutisangamam: Shruti Box app icon" class="app-logo" width="110" height="110">
+                </a>
+                <div>
+                    <h2>Shrutisangamam: Shruti Box</h2>
+                    <p class="app-description">A versatile digital Shruti Box designed specifically for Carnatic music enthusiasts. It serves as an invaluable tool for practice and performance by generating rich, computationally generated drone sounds with customizable swaras, voices, and organic bellows effects.</p>
+                    <div class="download-links">
+                        <a href="https://apps.apple.com/in/app/shrutisangamam-shruti-box/id6814318661" class="btn" target="_blank">Download for iOS / macOS</a>
+                        <a href="https://play.google.com/store/apps/details?id=in.magima.digitalshrutibox&hl=en_IN" class="btn" target="_blank">Download for Android / TV</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Grid -->
+            <div class="features-grid">
+                <div class="feature-box">
+                    <h3>Pitch & Swara Engine</h3>
+                    <ul>
+                        <li>Base Shruti 1 to 7 (C3 to B3).</li>
+                        <li>Custom Swaras: Sa, Pa/Ma, and Ṡa.</li>
+                        <li>Fine-tuning for fixed-pitch instruments.</li>
+                        <li>Sthayi octaves (Mandra, Madhya, Tara).</li>
+                    </ul>
+                </div>
+                <div class="feature-box">
+                    <h3>Voices & Tone Sculpting</h3>
+                    <ul>
+                        <li>Synth Harmonium, Free Reed, Antique, Melodica.</li>
+                        <li>Sculpt Synth Harmonium across 18 partials.</li>
+                        <li>Individual volume mix for each drone voice.</li>
+                    </ul>
+                </div>
+                <div class="feature-box">
+                    <h3>Organic Bellows & Motion</h3>
+                    <ul>
+                        <li>Bellows effect simulating hand-pumped boxes.</li>
+                        <li>Optional slight pitch variation (~10 cents).</li>
+                        <li>Multiple custom practice themes & AMOLED mode.</li>
+                    </ul>
+                </div>
+                <div class="feature-box">
+                    <h3>Pro Rhythm & Ecosystem</h3>
+                    <ul>
+                        <li>Integrated Pro Tala keeper (metronome).</li>
+                        <li>Experimental Android TV support.</li>
+                        <li>Optimized for external speaker setups.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Screenshot Gallery -->
+            <div class="screenshot-gallery">
+                <h4>App Preview & Screenshots (from the App Store)</h4>
+                <div class="screenshots-grid">
+                    <a href="https://apps.apple.com/in/app/shrutisangamam-shruti-box/id6814318661" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/shrutisangamam/home-playing.jpg" alt="Shruti Box player with drone playing" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/shrutisangamam-shruti-box/id6814318661" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/shrutisangamam/settings.jpg" alt="Shruti Box settings and voice options" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/shrutisangamam-shruti-box/id6814318661" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/shrutisangamam/mixer-volume.jpg" alt="Advanced volume mix for Sa, Pa/Ma, and Sa" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/shrutisangamam-shruti-box/id6814318661" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/shrutisangamam/tala-keeper.jpg" alt="Tala Keeper Pro metronome strip" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/shrutisangamam-shruti-box/id6814318661" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/shrutisangamam/theme-dark.jpg" alt="Shruti Box dark theme" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/shrutisangamam-shruti-box/id6814318661" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/shrutisangamam/theme-saffron.jpg" alt="Shruti Box saffron theme" class="screenshot-img">
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- App 2: Veena Chromatic Tuner -->
+        <div class="app-card" id="veena-tuner">
+            <div class="app-header-flex">
+                <a href="https://apps.apple.com/in/app/veena-chromatic-tuner/id6810937534" class="app-icon-link" target="_blank" title="View Veena Chromatic Tuner on the App Store">
+                    <img src="../assets/apps/veena-tuner/icon.jpg" alt="Veena Chromatic Tuner app icon" class="app-logo" width="110" height="110">
+                </a>
+                <div>
+                    <h2>Veena Chromatic Tuner</h2>
+                    <p class="app-description">A powerful, microtonal tuning suite designed for musicians requiring precise control across multiple traditions (Equal Temperament, Just Intonation) featuring an oscilloscope-like stable waveform display and dedicated 24-fret Veena mode.</p>
+                    <div class="download-links">
+                        <a href="https://apps.apple.com/in/app/veena-chromatic-tuner/id6810937534" class="btn" target="_blank">Download for iOS / Mac</a>
+                        <a href="https://play.google.com/store/apps/details?id=in.magima.digitaltuner&hl=en_IN" class="btn" target="_blank">Download for Android</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Grid -->
+            <div class="features-grid">
+                <div class="feature-box">
+                    <h3>Strobe-Like Waveform</h3>
+                    <ul>
+                        <li>Linear & circular audio waveform visualization.</li>
+                        <li>Stabilizes when in tune, rotates right/left for sharp/flat cues.</li>
+                        <li>Real-time digital oscilloscope trigger response.</li>
+                    </ul>
+                </div>
+                <div class="feature-box">
+                    <h3>Veena Fret Mode</h3>
+                    <ul>
+                        <li>Play and tune across 24 fret positions.</li>
+                        <li>Just Intonation & Carnatic ratio mappings.</li>
+                        <li>Essential for instrument makers & melam repair.</li>
+                    </ul>
+                </div>
+                <div class="feature-box">
+                    <h3>Instrument Ecosystem</h3>
+                    <ul>
+                        <li>Tanpura modes (4- and 6-string) with options.</li>
+                        <li>Carnatic violin & open-string stages.</li>
+                        <li>Supports guitar, bass, ukulele, cello, and more.</li>
+                    </ul>
+                </div>
+                <div class="feature-box">
+                    <h3>Multicultural Support</h3>
+                    <ul>
+                        <li>Equal Temperament, Just Intonation, Custom.</li>
+                        <li>Multicultural naming & Indian scripts support.</li>
+                        <li>Adjustable A4 ref pitch (440Hz to 432Hz).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Screenshot Gallery -->
+            <div class="screenshot-gallery">
+                <h4>App Preview & Screenshots (from the App Store)</h4>
+                <div class="screenshots-grid">
+                    <a href="https://apps.apple.com/in/app/veena-chromatic-tuner/id6810937534" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/veena-tuner/chromatic.jpg" alt="Chromatic tuner with waveform display" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/veena-chromatic-tuner/id6810937534" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/veena-tuner/settings.jpg" alt="Tuner settings and note naming" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/veena-chromatic-tuner/id6810937534" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/veena-tuner/veena.jpg" alt="Veena 24-fret tuning mode" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/veena-chromatic-tuner/id6810937534" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/veena-tuner/reference-freq.jpg" alt="Reference frequency and A4 pitch" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/veena-chromatic-tuner/id6810937534" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/veena-tuner/tanpura.jpg" alt="Tanpura string tuning mode" class="screenshot-img">
+                    </a>
+                    <a href="https://apps.apple.com/in/app/veena-chromatic-tuner/id6810937534" class="screenshot-link" target="_blank">
+                        <img src="../assets/apps/veena-tuner/guitar.jpg" alt="Guitar open-string tuner" class="screenshot-img">
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workflow Note -->
+        <div class="workflow-note">
+            <h3>Recommended Practice Workflow</h3>
+            <p>Tune your instrument's open strings and check your intonation accuracy using the <strong>Veena Chromatic Tuner</strong>. Once set, keep <strong>Shrutisangamam: Shruti Box</strong> running in the background to maintain a rich, breathing drone against which you can evaluate every fret and swara. For scientific calculations of fret layouts, explore the <a href="#" style="color: var(--primary-color); font-weight: 600;">Fret Position & Height Explorer</a>.</p>
+        </div>
+    </main>
+
+    <footer>
+        <p>Copyright © 2024–2026 <a href="https://github.com/viswesr" target="_blank">github.com/viswesr</a>. All rights reserved.</p>
+    </footer>
+
+</body>
+</html>

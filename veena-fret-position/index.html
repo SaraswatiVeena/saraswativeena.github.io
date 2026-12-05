@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <!-- Copyright (c) 2024 https://github.com/viswesr -->
-<html>
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="title" content="Veena Fret Position and Height Explorer">
+    <meta name="theme-color" content="#2d1a0f">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Veena Fret Position and Height Explorer">
+    <meta property="og:description" content="Interactive fret position, pitch and fret-height explorer for veena and other fretted string instruments.">
     <meta name="description" content="Interactive tool for exploring fret positions and frequencies on string instruments like veena, guitar, and other stringed instruments. Experiment with different tuning systems including Just Intonation.">
     <meta name="keywords" content="veena tuning, fret position calculator, string instrument tuning, just intonation, equal temperament, musical instrument, frequency calculator, guitar frets, indian music, carnatic music">
     <meta name="author" content="https://github.com/viswesr">
@@ -14,7 +17,7 @@
         body {
             margin: 0;
             padding: 0;
-            font-family: Arial, sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
             background: #f0f0f0;
         }
 
@@ -75,7 +78,7 @@
         
         .side-view-container {
             width: 100%;
-            height: 520px;  
+            height: auto;
             background: white;
             padding: 0;
             margin-top: 20px;
@@ -95,16 +98,15 @@
 
         .side-view svg {
             width: auto;
-            height: 100%;
+            height: auto;
             overflow: visible;
             display: block;
-            min-width: 100%;  /* This ensures minimum width */
         }
 
         .dimension-text {
             fill: #ffffff;
             font-size: 12px;
-            font-family: Arial, sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         }
 
         .control-section h3 {
@@ -545,31 +547,380 @@
             font-family: monospace;
             text-anchor: middle;
         }
+
+        :focus-visible {
+            outline: 2px solid #ffd700;
+            outline-offset: 2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+                animation: none !important;
+            }
+        }
+
+        /* ---------- Theme refresh ---------- */
+        :root {
+            --wood-900: #2d1a0f;
+            --wood-700: #4a2c17;
+            --wood-500: #8a5a2b;
+            --gold: #e0a526;
+            --gold-soft: #f6e3b4;
+            --cream: #faf5ea;
+            --card: #fffdf8;
+            --line: #e6d9bf;
+            --ink: #2b2118;
+            --muted: #6e5f4d;
+            --radius: 14px;
+            --shadow: 0 1px 2px rgba(45, 26, 15, .08), 0 8px 24px rgba(45, 26, 15, .10);
+        }
+
+        body {
+            color: var(--ink);
+            background:
+                radial-gradient(1200px 500px at 50% -100px, #f3e2bd 0%, transparent 70%),
+                var(--cream);
+            line-height: 1.5;
+        }
+
+        .header-section {
+            background: linear-gradient(135deg, var(--wood-900), var(--wood-700));
+            border-bottom: 4px solid var(--gold);
+            padding: 28px max(24px, calc((100% - 1800px) / 2 + 20px));
+        }
+
+        .header-section h1 {
+            font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+            letter-spacing: .01em;
+            color: var(--gold-soft);
+        }
+
+        .header-section p {
+            max-width: 90ch;
+            font-size: .95rem;
+            line-height: 1.55;
+            opacity: .92;
+        }
+
+        .app-container > h2 {
+            margin: 14px 0 -6px;
+            font-size: 1.15rem;
+            color: var(--wood-900);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .app-container > h2::before {
+            content: "";
+            width: 6px;
+            height: 1.1em;
+            border-radius: 3px;
+            background: var(--gold);
+        }
+
+        .fretboard-container,
+        .side-view-container,
+        .controls-panel,
+        .button-container {
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .side-view-container {
+            background: var(--card);
+            border: 1px solid var(--line);
+        }
+
+        .controls-panel,
+        .button-container {
+            background: var(--card);
+            border: 1px solid var(--line);
+        }
+
+        .control-section {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+        }
+
+        .control-section h3 {
+            color: var(--wood-700);
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--gold-soft);
+        }
+
+        .control-group label,
+        .export-group label {
+            color: var(--wood-700);
+            font-size: .9rem;
+        }
+
+        .control-group input,
+        .control-group select,
+        .export-group input {
+            border: 1.5px solid var(--line);
+            background: var(--card);
+            color: var(--ink);
+            border-radius: 8px;
+            padding: 9px 10px;
+        }
+
+        .control-group input:focus,
+        .control-group select:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(224, 165, 38, .25);
+        }
+
+        .string-freq-readout {
+            background: var(--cream);
+            border: 1.5px solid var(--line);
+            border-radius: 8px;
+            color: var(--wood-700);
+        }
+
+        .button-container button,
+        .export-group button {
+            padding: 10px 22px;
+            border-radius: 999px;
+            border: 1.5px solid var(--wood-700);
+            background: var(--wood-700);
+            color: var(--gold-soft);
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s, transform .1s, color .2s;
+        }
+
+        .button-container button:hover,
+        .export-group button:hover {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: var(--wood-900);
+        }
+
+        .button-container button:active,
+        .export-group button:active {
+            transform: translateY(1px);
+        }
+
+        .button-container #resetToDefault {
+            background: transparent;
+            color: var(--wood-700);
+        }
+
+        .scroll-hint {
+            margin: -6px 0 0;
+            font-size: .85rem;
+            color: var(--muted);
+        }
+
+        @media (max-width: 600px) {
+            .app-container { padding: 12px; }
+            .controls-panel { padding: 14px; }
+        }
+
+        /* ---------- Typography, size & colour refinements ---------- */
+        :root {
+            --fs-base: 1rem;
+            --string: #d8d2c4;
+        }
+
+        html { font-size: 16px; }
+        body { font-size: var(--fs-base); }
+
+        .header-section .lead {
+            font-size: 1.05rem;
+            opacity: 1;
+            color: #fff4dc;
+        }
+
+        .header-section p:not(.lead) {
+            color: #e9d8b8;
+            font-size: .9rem;
+        }
+
+        .app-container {
+            gap: 18px;
+        }
+
+        .side-view-container { margin-top: 0; }
+        .scroll-hint { margin: -4px 0 -6px; }
+
+        /* Fretboard: richer wood, readable labels */
+        .fretboard-container {
+            background:
+                repeating-linear-gradient(90deg, rgba(255,255,255,.015) 0 2px, transparent 2px 7px),
+                linear-gradient(180deg, #3a2112, #2a170c 60%, #22120a);
+        }
+
+        .string-line, .string {
+            background: var(--string);
+        }
+
+        .fret-line {
+            background: linear-gradient(90deg, #b88a3c, #f1d28a 50%, #b88a3c);
+            box-shadow: 0 0 6px rgba(0,0,0,.5);
+        }
+
+        .nut { background: linear-gradient(90deg, #d9cfb8, #a79a7e); }
+
+        .open-frequency {
+            font-size: 13px;
+            padding: 2px 6px;
+            background: rgba(30, 140, 60, .9);
+            border-radius: 6px;
+        }
+
+        .freq-label {
+            font-size: 11.5px;
+            padding: 3px 5px;
+            background: rgba(0, 0, 0, .78);
+            border-radius: 4px;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+        }
+
+        .freq-label:hover, .note-label:hover {
+            outline: 1.5px solid var(--gold);
+        }
+
+        .note-label {
+            width: 22px;
+            height: 22px;
+            font-size: 12px;
+        }
+
+        .fret-number {
+            font-size: 15px;
+            background: rgba(0, 0, 0, .55);
+            border: 1px solid rgba(224, 165, 38, .35);
+        }
+
+        .spacer-input {
+            font-size: 12.5px;
+            width: 70px;
+            border: 1.5px solid var(--line);
+            border-radius: 6px;
+            padding: 4px;
+            background: #fffdf8;
+            color: var(--ink);
+        }
+
+        .cents-label {
+            font-size: 12.5px;
+            color: #e6d6b5;
+            background: rgba(0, 0, 0, .45);
+            border-radius: 6px;
+        }
+
+        /* Height profile text */
+        svg text { font-size: 13px; }
+        .fret-height-input {
+            font-size: 12px;
+            padding: 3px;
+            border: 1.5px solid var(--line);
+            border-radius: 6px;
+            background: #fffdf8;
+        }
+
+        .magnifier-toggle, .line-toggle {
+            border: 2px solid var(--wood-700);
+            color: var(--wood-700);
+            background: var(--card);
+            transition: background .2s, color .2s;
+        }
+
+        .magnifier-toggle:hover, .line-toggle:hover {
+            background: var(--gold);
+            color: var(--wood-900);
+        }
+
+        /* Controls */
+        .controls-panel {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            align-items: start;
+        }
+
+        .control-group label { font-size: .95rem; }
+
+        .preset-description {
+            font-size: .85rem;
+            color: var(--muted);
+        }
+
+        .export-group {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .export-group label { flex: 0 0 100%; margin: 0; }
+        #exportFileName { flex: 1 1 160px; width: auto; min-width: 0; }
+        .export-group button { padding: 8px 18px; }
+
+        .button-container { justify-content: center; }
+
+        /* Dark mode */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --cream: #17100a;
+                --card: #221810;
+                --line: #4a3622;
+                --ink: #f1e6d0;
+                --muted: #bda98a;
+                --gold-soft: #f3dca0;
+            }
+            body {
+                background:
+                    radial-gradient(1200px 500px at 50% -100px, #3a2612 0%, transparent 70%),
+                    var(--cream);
+            }
+            .app-container > h2,
+            .control-group label,
+            .export-group label,
+            .control-section h3 { color: var(--gold-soft); }
+            .control-section { background: #2a1e14; }
+            .string-freq-readout { color: var(--gold-soft); }
+            .controls-panel .control-group input,
+            .controls-panel .control-group select,
+            .export-group input {
+                background: #17100a;
+                color: var(--ink);
+            }
+            .button-container button,
+            .export-group button { background: var(--gold); border-color: var(--gold); color: var(--wood-900); }
+            .button-container button:hover,
+            .export-group button:hover { background: var(--gold-soft); }
+            .button-container #resetToDefault { background: transparent; color: var(--gold-soft); border-color: var(--gold); }
+            .side-view-container { background: #fffdf8; color-scheme: light; }
+            .scroll-hint { color: var(--muted); }
+        }
     </style>
 </head>
 
 <body>
-    <div class="header-section">
+    <header class="header-section">
         <h1>Veena Fret Position and Height Explorer</h1>
-        <p>Explore the fret positions and frequencies for a veena fretboard configuration. Start with Equal Temperament and
+        <p class="lead">Explore the fret positions and frequencies for a veena fretboard configuration. Start with Equal Temperament and
             adjust fret positions to experiment with different tuning systems including Just Intonation and its variations. See how same note sounds on different strings and how agreable the intervals are. You can adjust scale length, position of individual frets and open string frequencies.</p>
         <p>Click on the frequency labels to hear the sound of each note
         to get a feel of the sound. This can also be used to explore the fret positions for other string instruments like
         guitar, bass, ukulele, etc.</p>
         <p>Adjust the fret heights and see how much gap is needed between strings to avoid buzzing.</p>
-    </div>
-    <div class="app-container">
-        <h3>Fretboard View - Explore fret positions and frequencies</h3>
+    </header>
+    <main class="app-container">
+        <h2>Fretboard View - Explore fret positions and frequencies</h2>
         <div class="fretboard-container">
             <div class="fretboard" id="fretboard">
                 <div class="nut"></div>
             </div>
         </div>
 
-        <h3>Fretboard Height Profile - Analyze and adjust fret heights</h3>
+        <h2>Fretboard Height Profile - Analyze and adjust fret heights</h2>
+        <p class="scroll-hint">Scroll horizontally to see all frets up to the bridge.</p>
         <div class="side-view-container">
             <div class="side-view">
-                <svg id="sideViewSvg" 
+                <svg id="sideViewSvg" role="img" aria-label="Side view of the fretboard showing fret heights and string clearance"
                      xmlns="http://www.w3.org/2000/svg"
                      width="5200"
                      height="520"
@@ -602,7 +953,7 @@
                     </g>
                 </svg>
                 <div class="magnifier"></div>
-                <button class="magnifier-toggle" title="Toggle Magnifier">
+                <button type="button" class="magnifier-toggle" title="Toggle Magnifier" aria-label="Toggle magnifier">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="11" cy="11" r="8"/>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -610,7 +961,7 @@
                         <line x1="8" y1="11" x2="14" y2="11"/>
                     </svg>
                 </button>
-                <button class="line-toggle" title="Toggle Fret Lines">
+                <button type="button" class="line-toggle" title="Toggle Fret Lines" aria-label="Toggle fret lines">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path class="eye-open" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                         <circle class="eye-open" cx="12" cy="12" r="3"/>
@@ -627,23 +978,23 @@
             <div class="control-section">
                 <h3>Instrument Setup</h3>
                 <div class="control-group">
-                    <label>Scale Length (mm):</label>
+                    <label for="scaleLength">Scale Length (mm):</label>
                     <input type="number" id="scaleLength" value="885" min="100" step="0.1">
                 </div>
                 <div class="control-group">
-                    <label>Nut Height (mm):</label>
+                    <label for="nutHeight">Nut Height (mm):</label>
                     <input type="number" id="nutHeight" value="30" min="1" step="0.1">
                 </div>
                 <div class="control-group">
-                    <label>Bridge Height (mm):</label>
+                    <label for="bridgeHeight">Bridge Height (mm):</label>
                     <input type="number" id="bridgeHeight" value="43" min="1" step="0.1">
                 </div>
                 <div class="control-group">
-                    <label>Number of Strings:</label>
+                    <label for="stringCount">Number of Strings:</label>
                     <input type="number" id="stringCount" value="4" min="1" max="6" step="1">
                 </div>
                 <div class="control-group">
-                    <label>Number of Frets:</label>
+                    <label for="fretCount">Number of Frets:</label>
                     <input type="number" id="fretCount" value="24" min="1" max="30" step="1">
                 </div>
             </div>
@@ -657,39 +1008,39 @@
             <div class="control-section">
                 <h3>Configuration</h3>
                 <div class="control-group">
-                    <label>Intonation preset:</label>
+                    <label for="intonationPreset">Intonation preset:</label>
                     <select id="intonationPreset"></select>
                     <p class="preset-description" id="presetDescription"></p>
                 </div>
                 <div class="control-group">
-                    <label>Note System:</label>
+                    <label for="noteSystem">Note System:</label>
                     <select id="noteSystem">
                         <option value="western">Western (C, C#, D...)</option>
                         <option value="carnatic">Carnatic (S, R1, G1...)</option>
                     </select>
                 </div>
                 <div class="control-group">
-                    <label>Base Note (Sa):</label>
+                    <label for="baseNote">Base Note (Sa):</label>
                     <select id="baseNote">
                         <!-- Options will be populated from NOTE_NAMES -->
                     </select>
                 </div>
                 <div class="export-group">
-                    <label>Save/Load Settings:</label>
+                    <label for="exportFileName">Save/Load Settings:</label>
                     <input type="text" id="exportFileName" value="fretboard-parameters" placeholder="Enter filename">
-                    <button id="exportParams">Save</button>
-                    <button id="importParams">Load</button>
+                    <button type="button" id="exportParams">Save</button>
+                    <button type="button" id="importParams">Load</button>
                 </div>
             </div>
         </div>
 
         <div class="button-container">
-            <button id="startAudio">Start Audio</button>
-            <button id="resetToDefault">Reset to Default</button>
+            <button type="button" id="startAudio">Start Audio</button>
+            <button type="button" id="resetToDefault">Reset to Default</button>
         </div>
-    </div>
+    </main>
 
-    <input type="file" id="importFile" style="display: none" accept=".json">
+    <input type="file" id="importFile" hidden accept=".json">
 
     <script>
 
@@ -1003,6 +1354,7 @@
                     div.appendChild(label);
                     const select = document.createElement('select');
                     select.id = 'saNoteSelect';
+                    label.htmlFor = 'saNoteSelect';
                     div.appendChild(select);
                     container.appendChild(div);
                     fillSaNoteSelect(select);
@@ -1423,13 +1775,18 @@
             svg.setAttribute('width', svgWidth);
             svg.setAttribute('height', svgHeight);
             svg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+            // Render the SVG at exactly 1 user unit = 1 CSS px so the HTML overlay
+            // inputs/labels (positioned in px) stay aligned with the drawn frets.
+            svg.style.width = `${svgWidth}px`;
+            svg.style.height = `${svgHeight}px`;
             
             // Set explicit width on the side-view div instead of container
             const sideView = document.querySelector('.side-view');
             sideView.style.width = `${svgWidth}px`;
             
-            // Update container height only
-            container.style.height = `${svgHeight}px`;
+            // Container grows with the SVG (no clipping, no scaling)
+            container.style.height = 'auto';
+            sideView.style.height = `${svgHeight}px`;
 
             if (!fretHeights.length) {
                 initializeFretHeights();
@@ -1522,7 +1879,7 @@
 
                 // Add height label (actual height value, not scaled)
                 addRotatedText(labelsGroup,
-                    x + 15,
+                    x + 26,
                     (y + baseY + 180) / 2,
                     `${height.toFixed(4)}`,
                     'height-label'
