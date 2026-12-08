@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Veena Split-View Sync Demo</title>
+<style>
+  :root{--accent:#7c5cff;--muted:#9aa0a6;--border:#2a2a33;--bg:#0f0f12;--panel:#17171c}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:#eaeaea;font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;padding:16px;min-height:100vh}
+  .wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  h1{font-size:1.15rem;letter-spacing:-0.02em}
+  .sub{color:var(--muted);font-size:.82rem;margin-top:4px}
+
+  /* ---- Stage: two layouts, both made of 16:9 boxes ---- */
+  .stage{position:relative;margin:0 auto;width:100%}
+  .vbox{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:12px;border:1px solid var(--border)}
+  .inner{position:absolute;inset:0;transform-origin:center center}
+  .inner > div,.inner iframe{width:100%;height:100%;border:0;display:block}
+  .inner iframe{pointer-events:none}
+
+  /* Stacked: Front on top, Detail below */
+  .stage.stack{display:grid;gap:12px;width:min(100%,calc(32vh * 16 / 9))}
+
+  /* Picture-in-picture: one main video, the other a small window bottom-right */
+  .stage.pip{width:min(100%,calc(58vh * 16 / 9));aspect-ratio:16/9}
+  .stage.pip .vbox{position:absolute;inset:0;border-radius:12px}
+  .stage.pip .vbox.mini{inset:auto;right:12px;bottom:12px;width:26%;height:auto;aspect-ratio:16/9;z-index:10;
+        border:2px solid var(--accent);border-radius:8px;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.6);
+        transition:transform .15s}
+  .stage.pip .vbox.mini:hover{transform:scale(1.04)}
+  .stage.pip .vbox.mini::after{content:'click to swap';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+        background:rgba(0,0,0,.45);color:#fff;font-size:.72rem;opacity:0;transition:opacity .15s;z-index:6}
+  .stage.pip .vbox.mini:hover::after{opacity:1}
+  .stage.pip .vbox.mini .badge{font-size:.6rem;padding:1px 7px;top:5px;left:5px}
+
+  .badge{position:absolute;top:8px;left:8px;z-index:5;background:rgba(0,0,0,.65);padding:2px 10px;border-radius:999px;
+         font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;border:1px solid rgba(255,255,255,.3)}
+  .badge.front{border-color:rgba(124,92,255,.6);color:#cbbaff}
+  .badge.detail{border-color:rgba(255,124,140,.6);color:#ffc4cb}
+
+  .ctrls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:800px){.ctrls{grid-template-columns:1fr}}
+  .view-ctrl{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+  .view-ctrl h2{font-size:.78rem;font-weight:600;margin-bottom:8px;color:#ccc}
+  .view-ctrl .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px 14px}
+  .view-ctrl label{display:flex;flex-direction:column;gap:3px;font-size:.72rem;color:var(--muted)}
+  .view-ctrl label span{display:flex;justify-content:space-between}
+  .view-ctrl label b{color:#cbbaff;font-weight:600}
+  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+
+  .bar{position:sticky;bottom:8px;z-index:50;box-shadow:0 -8px 24px rgba(0,0,0,.5);background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn{background:#1f1f26;color:#eaeaea;border:1px solid var(--border);padding:7px 14px;border-radius:9px;cursor:pointer;font-size:.85rem}
+  .btn:hover{border-color:#555;background:#282832}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.small{padding:4px 9px;font-size:.78rem}
+  select{background:#1f1f26;color:#eaeaea;border:1px solid var(--border);border-radius:9px;padding:6px 8px;font-size:.82rem}
+  .spacer{flex:1}
+  .status{font-size:.8rem;color:var(--muted)}
+  .status .ok{color:#7ed957;font-weight:700}
+  .status .bad{color:#ffb347;font-weight:700}
+  .seek-line{display:flex;align-items:center;gap:10px;font-size:.78rem;color:var(--muted)}
+  .seek-line input{flex:1}
+  .seek-line span{min-width:42px;font-variant-numeric:tabular-nums}
+  .offset{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:10px;align-items:center;font-size:.8rem;color:var(--muted)}
+  .offset output{color:#7ed957;font-variant-numeric:tabular-nums;min-width:70px;text-align:right}
+  @media(max-width:600px){.offset{grid-template-columns:1fr auto auto auto}.offset label{grid-column:1/-1}}
+  .viewdet summary{cursor:pointer;font-size:.82rem;color:var(--muted);margin-bottom:10px}
+  .hint{font-size:.76rem;color:var(--muted);line-height:1.5}
+  .err{display:none;background:#3a1d1d;border:1px solid #7a3030;color:#ffb3b3;border-radius:10px;padding:10px 12px;font-size:.82rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Veena Demo — Front &amp; Detail (Synced)</h1>
+    <p class="sub">Two YouTube videos play together. Choose <b>Stacked</b> or <b>Picture-in-picture</b> (click the small window to swap).</p>
+  </header>
+  <div class="err" id="err"></div>
+
+  <div class="stage pip" id="stage">
+    <div class="vbox" id="box-front"><span class="badge front">Front</span>
+      <div class="inner" id="inner-front"><div id="yt-front"></div></div></div>
+    <div class="vbox" id="box-detail"><span class="badge detail">Detail</span>
+      <div class="inner" id="inner-detail"><div id="yt-detail"></div></div></div>
+  </div>
+
+  <div class="bar">
+    <div class="seek-line"><span id="t-cur">0:00</span><input type="range" id="seek" min="0" max="100" value="0" step="0.1"><span id="t-dur">0:00</span></div>
+    <div class="row">
+      <button class="btn primary" id="btn-play" disabled>▶ Play</button>
+      <button class="btn" id="btn-sync" disabled>↻ Re-sync</button>
+      <button class="btn" id="btn-reset">↺ Reset views</button>
+      <span class="status">Layout</span>
+      <button class="btn small" data-layout="pip">Picture-in-picture</button>
+      <button class="btn small" data-layout="stack">Stacked</button>
+      <button class="btn small" id="btn-swap" title="Swap main/small (S)">⇄ Swap</button>
+      <label class="status">Sound
+        <select id="audio"><option value="front">Front</option><option value="detail">Detail</option><option value="both">Both</option><option value="none">Muted</option></select></label>
+      <label class="status">Speed
+        <select id="rate"><option>0.25</option><option>0.5</option><option>0.75</option><option selected>1</option></select></label>
+      <span class="spacer"></span>
+      <span class="status" id="sync">Loading players…</span>
+    </div>
+    <div class="offset">
+      <label for="offset">Detail offset</label>
+      <input type="range" id="offset" min="-30" max="30" value="0" step="0.05">
+      <button class="btn small" id="off-minus" title="-0.05s">−</button>
+      <button class="btn small" id="off-plus" title="+0.05s">+</button>
+      <output id="off-val">0.00 s</output>
+    </div>
+  </div>
+
+  <details open class="viewdet"><summary>Zoom / rotate / pan controls</summary>
+  <div class="ctrls">
+    <section class="view-ctrl"><h2>Front view</h2><div class="grid">
+      <label><span>Zoom <b id="zf-val"></b></span><input type="range" id="z-front" min="50" max="400" step="5"></label>
+      <label><span>Rotate <b id="rf-val"></b></span><input type="range" id="r-front" min="-180" max="180" step="5"></label>
+      <label><span>Pan X <b id="pxf-val"></b></span><input type="range" id="px-front" min="-100" max="100" step="1"></label>
+      <label><span>Pan Y <b id="pyf-val"></b></span><input type="range" id="py-front" min="-100" max="100" step="1"></label>
+    </div></section>
+    <section class="view-ctrl"><h2>Detail view (rotated −90° base)</h2><div class="grid">
+      <label><span>Zoom <b id="zd-val"></b></span><input type="range" id="z-detail" min="50" max="400" step="5"></label>
+      <label><span>Extra rotate <b id="rd-val"></b></span><input type="range" id="r-detail" min="-180" max="180" step="5"></label>
+      <label><span>Pan X <b id="pxd-val"></b></span><input type="range" id="px-detail" min="-100" max="100" step="1"></label>
+      <label><span>Pan Y <b id="pyd-val"></b></span><input type="range" id="py-detail" min="-100" max="100" step="1"></label>
+    </div></section>
+  </div>
+
+  </details>
+
+  <p class="hint"><b>Aligning:</b> pause on a recognisable moment in Front, then drag <b>Detail offset</b> until Detail shows the same moment. Positive = Detail runs ahead.
+    &nbsp;•&nbsp; Shortcuts: <b>Space</b> play/pause, <b>←/→</b> seek 5s, <b>S</b> swap, <b>L</b> change layout, <b>M</b> mute.
+    &nbsp;•&nbsp; Serve over http (<code>python3 -m http.server</code>) so YouTube allows embedding.</p>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const IDS = { front: '4Ch1IP_zI6M', detail: 'VXE1YlPkPa4' };
+// Detail is rotated -90deg and zoomed 178% so the sideways frame fills the 16:9 box (crops top/bottom of the original).
+const DEFAULT_VIEW = {
+  front:  { z: 100, r: 0, px: 0, py: 0 },
+  detail: { z: 175, r: 0, px: 0, py: 0 }
+};
+
+const $ = id => document.getElementById(id);
+const players = {};
+const ready = { front: false, detail: false };
+let offset = 0;          // seconds; detail time = front time + offset
+let playing = false;
+let seeking = false;
+
+const fmt = t => {
+  if (!isFinite(t)) return '0:00';
+  t = Math.max(0, t);
+  const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  return m + ':' + (s < 10 ? '0' : '') + s;
+};
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+/* ---------- YouTube players ---------- */
+function onYouTubeIframeAPIReady() {
+  ['front', 'detail'].forEach(k => {
+    players[k] = new YT.Player('yt-' + k, {
+      videoId: IDS[k],
+      playerVars: { controls: 0, disablekb: 1, rel: 0, modestbranding: 1, playsinline: 1, fs: 0, iv_load_policy: 3 },
+      events: {
+        onReady: () => { ready[k] = true; onReady(); },
+        onStateChange: e => onState(k, e),
+        onError: e => showErr(k, e.data)
+      }
+    });
+  });
+}
+window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+
+function showErr(k, code) {
+  const el = $('err');
+  el.style.display = 'block';
+  el.textContent = `The ${k} video failed to load (YouTube error ${code}). ` +
+    (code === 150 || code === 101 || code === 153
+      ? 'Embedding is blocked for this video or the page has no valid origin — try serving over http://localhost.'
+      : 'It may be private, removed, or unavailable in your region.');
+}
+
+function onReady() {
+  if (!(ready.front && ready.detail)) return;
+  $('btn-play').disabled = false;
+  $('btn-sync').disabled = false;
+  const d = players.front.getDuration();
+  $('seek').max = d || 100;
+  $('t-dur').textContent = fmt(d);
+  applyAudio();
+  setSync('Ready');
+}
+
+function onState(k, e) {
+  // Keep the two in step when the user/YouTube pauses or buffers one of them.
+  if (!(ready.front && ready.detail)) return;
+  if (k === 'front') {
+    if (e.data === YT.PlayerState.ENDED) { playing = false; $('btn-play').textContent = '▶ Play'; }
+    $('seek').max = players.front.getDuration() || $('seek').max;
+    $('t-dur').textContent = fmt(players.front.getDuration());
+  }
+}
+
+/* ---------- transport ---------- */
+function detailTarget(tFront) {
+  const dur = players.detail.getDuration() || Infinity;
+  return clamp(tFront + offset, 0, dur);
+}
+
+function play() {
+  const t = players.front.getCurrentTime();
+  players.detail.seekTo(detailTarget(t), true);
+  players.front.playVideo();
+  players.detail.playVideo();
+  playing = true;
+  $('btn-play').textContent = '⏸ Pause';
+}
+function pause() {
+  players.front.pauseVideo();
+  players.detail.pauseVideo();
+  playing = false;
+  $('btn-play').textContent = '▶ Play';
+}
+function toggle() { if (!ready.front || !ready.detail) return; playing ? pause() : play(); }
+
+function seekTo(t) {
+  players.front.seekTo(t, true);
+  players.detail.seekTo(detailTarget(t), true);
+}
+
+$('btn-play').onclick = toggle;
+$('btn-sync').onclick = () => { seekTo(players.front.getCurrentTime()); };
+
+$('seek').addEventListener('input', () => { seeking = true; $('t-cur').textContent = fmt(+$('seek').value); });
+$('seek').addEventListener('change', () => { seekTo(+$('seek').value); seeking = false; });
+
+$('rate').onchange = () => {
+  const r = +$('rate').value;
+  players.front?.setPlaybackRate(r);
+  players.detail?.setPlaybackRate(r);
+};
+
+function applyAudio() {
+  if (!(ready.front && ready.detail)) return;
+  const m = $('audio').value;
+  const on = { front: m === 'front' || m === 'both', detail: m === 'detail' || m === 'both' };
+  ['front', 'detail'].forEach(k => on[k] ? (players[k].unMute(), players[k].setVolume(100)) : players[k].mute());
+}
+$('audio').onchange = applyAudio;
+
+/* ---------- offset ---------- */
+function setOffset(v) {
+  offset = Math.round(clamp(v, -30, 30) * 100) / 100;
+  $('offset').value = offset;
+  $('off-val').textContent = (offset > 0 ? '+' : '') + offset.toFixed(2) + ' s';
+  if (ready.front && ready.detail) players.detail.seekTo(detailTarget(players.front.getCurrentTime()), true);
+}
+$('offset').addEventListener('input', () => setOffset(+$('offset').value));
+$('off-minus').onclick = () => setOffset(offset - 0.05);
+$('off-plus').onclick = () => setOffset(offset + 0.05);
+
+/* ---------- UI loop: time display + drift correction ---------- */
+function setSync(html) { $('sync').innerHTML = html; }
+setInterval(() => {
+  if (!(ready.front && ready.detail)) return;
+  const tf = players.front.getCurrentTime();
+  const td = players.detail.getCurrentTime();
+  if (!seeking) { $('seek').value = tf; $('t-cur').textContent = fmt(tf); }
+
+  const drift = td - (tf + offset);
+  const abs = Math.abs(drift);
+  const fState = players.front.getPlayerState();
+  if (playing && fState === YT.PlayerState.PLAYING && abs > 0.35 &&
+      players.detail.getPlayerState() === YT.PlayerState.PLAYING) {
+    players.detail.seekTo(detailTarget(tf), true);   // hard-correct large drift
+  }
+  setSync(abs < 0.2
+    ? '<span class="ok">● In sync</span>'
+    : `<span class="bad">○ Drift ${drift > 0 ? '+' : ''}${drift.toFixed(2)}s</span>`);
+}, 250);
+
+/* ---------- per-view zoom / rotate / pan ---------- */
+const view = { front: { ...DEFAULT_VIEW.front }, detail: { ...DEFAULT_VIEW.detail } };
+function applyView(k) {
+  const v = view[k], baseRot = k === 'detail' ? -90 : 0;
+  $('inner-' + k).style.transform = `translate(${v.px}%, ${v.py}%) rotate(${v.r + baseRot}deg) scale(${v.z / 100})`;
+}
+function syncInputs(k) {
+  const s = k === 'front' ? 'f' : 'd', v = view[k];
+  $('z-' + k).value = v.z;   $('z' + s + '-val').textContent = v.z + '%';
+  $('r-' + k).value = v.r;   $('r' + s + '-val').textContent = v.r + '°';
+  $('px-' + k).value = v.px; $('px' + s + '-val').textContent = v.px;
+  $('py-' + k).value = v.py; $('py' + s + '-val').textContent = v.py;
+}
+['front', 'detail'].forEach(k => {
+  ['z', 'r', 'px', 'py'].forEach(key => $(key + '-' + k).addEventListener('input', e => {
+    view[k][key] = +e.target.value; syncInputs(k); applyView(k);
+  }));
+  syncInputs(k); applyView(k);
+});
+$('btn-reset').onclick = () => ['front', 'detail'].forEach(k => { view[k] = { ...DEFAULT_VIEW[k] }; syncInputs(k); applyView(k); });
+
+/* ---------- layout: stacked / picture-in-picture ---------- */
+let layout = 'pip', main = 'front';
+function applyLayout() {
+  $('stage').className = 'stage ' + layout;
+  const other = main === 'front' ? 'detail' : 'front';
+  $('box-' + main).classList.remove('mini');
+  $('box-' + other).classList.toggle('mini', layout === 'pip');
+  if (layout === 'stack') { $('box-front').classList.remove('mini'); $('box-detail').classList.remove('mini'); }
+  // stacked order is always Front on top, Detail below
+  $('box-front').style.order = 0; $('box-detail').style.order = 1;
+  document.querySelectorAll('[data-layout]').forEach(b => b.classList.toggle('primary', b.dataset.layout === layout));
+  $('btn-swap').style.display = layout === 'pip' ? '' : 'none';
+}
+function swap() { main = main === 'front' ? 'detail' : 'front'; applyLayout(); }
+document.querySelectorAll('[data-layout]').forEach(b => b.onclick = () => { layout = b.dataset.layout; applyLayout(); });
+$('btn-swap').onclick = swap;
+['front', 'detail'].forEach(k => $('box-' + k).addEventListener('click', () => {
+  if (layout === 'pip' && $('box-' + k).classList.contains('mini')) swap();
+}));
+applyLayout();
+
+/* ---------- keyboard ---------- */
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  else if (e.code === 'KeyS') swap_();
+  else if (e.code === 'KeyL') { layout = layout === 'pip' ? 'stack' : 'pip'; applyLayout(); }
+  else if (e.code === 'KeyM') { $('audio').value = $('audio').value === 'none' ? 'front' : 'none'; applyAudio(); }
+  else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && ready.front && ready.detail && e.target.type !== 'range') {
+    seekTo(Math.max(0, players.front.getCurrentTime() + (e.code === 'ArrowRight' ? 5 : -5)));
+  }
+});
+function swap_() { if (layout === 'pip') swap(); }
+</script>
+</body>
+</html>
