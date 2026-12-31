@@ -238,6 +238,7 @@
                         <tbody id="stringTable"></tbody>
                     </table>
                 </div>
+                <div class="method" id="whyThicker" style="margin-top:14px"></div>
                 <p class="note" id="stringNote"></p>
             </section>
 
@@ -508,6 +509,17 @@ const RHO = { steel: 7850, wound: 7850 * CORE_RATIO ** 2 + 8800 * (Math.PI / 4) 
                     </tr>`;
             });
             document.getElementById("stringTable").innerHTML = html;
+
+            const gaugeX = (fullL / childL) * Math.sqrt(feel);   // diameter multiplier at the chosen tension
+            const gaugeEq = fullL / childL;                        // diameter multiplier for exactly equal tension
+            const massX = gaugeX * gaugeX;                         // mass per length multiplier
+            document.getElementById("whyThicker").innerHTML =
+                `<strong>Why are the child strings thicker?</strong> Tension is T = &rho;&nbsp;&pi;&nbsp;d&sup2;&nbsp;L&sup2;&nbsp;f&sup2;, so at the same pitch it depends on diameter &times; length. ` +
+                `When the scale gets shorter, a string must get thicker to keep the same tension: about ${gaugeEq.toFixed(2)}&times; the diameter for exactly the same tension, ` +
+                `or ${gaugeX.toFixed(2)}&times; at your chosen tension setting (${Math.round(feel * 100)}% of full size), which is about ${massX.toFixed(2)}&times; the weight per length. ` +
+                `Equal tension does not feel identical, though: a shorter string needs more force to press down or pull sideways for a gamaka, so a slightly lighter tension is usually more comfortable for a child. ` +
+                `Thicker strings are also a little stiffer, which changes the tone slightly, and wound strings may be impractically thick on a very short scale. ` +
+                `Test one string at a time.`;
 
             document.getElementById("stringNote").innerHTML =
                 `Reference tensions are calculated from the reference gauges at ${fullL.toFixed(1)} cm and ${REF_SA_HZ} Hz (D&#9839;). ` +
