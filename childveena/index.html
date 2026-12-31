@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Child-size Saraswati veena calculator: compare scale lengths, fret positions and get suggested string gauges based on real veena string sets.">
+    <meta name="theme-color" content="#1a252f">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Child Veena Calculator | Saraswati Veena">
+    <meta property="og:description" content="Compare full-size and child-size veena scale lengths and fret positions, and get suggested string gauges.">
+    <meta name="author" content="https://github.com/viswesr">
+    <title>Child Veena Scale, Fretboard &amp; String Calculator | Saraswati Veena</title>
+    <link rel="stylesheet" href="/assets/site.css">
+    <style>
+        .layout { grid-template-columns: 240px minmax(0, 1180px); }
+        main.plain { background: none; box-shadow: none; padding: 0; border-radius: 0; }
+        main.plain > .page-title { margin: 0 0 4px; }
+        .page-intro { margin: 0 0 16px; color: var(--text-light); max-width: 80ch; line-height: 1.55; }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-top: 4px solid var(--accent-color);
+            border-radius: 10px;
+            padding: 6px 20px 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 2px rgba(26, 37, 47, .08), 0 8px 24px rgba(26, 37, 47, .08);
+        }
+        main.plain section.card h2 {
+            font-size: 1.15em;
+            margin: 14px 0 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 16px;
+            align-items: end;
+        }
+        .control label {
+            display: flex;
+            justify-content: space-between;
+            font-size: .9rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--primary-color);
+        }
+        .control label .val { color: var(--accent-color); font-weight: 700; }
+        input[type="range"] { width: 100%; accent-color: var(--accent-color); cursor: pointer; }
+        select {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--card-bg);
+            font-size: .92rem;
+            color: var(--text-color);
+        }
+        select:focus { border-color: var(--accent-color); box-shadow: 0 0 0 3px rgba(211, 84, 0, .25); outline: none; }
+
+        .presets { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .presets span { font-size: .85rem; color: var(--text-light); font-weight: 600; }
+        .presets button {
+            background: transparent;
+            color: var(--primary-color);
+            border: 1.5px solid var(--primary-color);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: .85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s, color .2s;
+        }
+        .presets button:hover { background: var(--accent-color); border-color: var(--accent-color); color: #fff; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        .stat { background: #fff; border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; }
+        .stat .label { font-size: .75rem; color: var(--text-light); text-transform: uppercase; letter-spacing: .05em; }
+        .stat .big { font-size: 1.4rem; font-weight: 700; color: var(--primary-color); margin: 2px 0; }
+        .stat .sub { font-size: .82rem; color: var(--text-light); }
+
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+        .badge.ok { background: #e6f4e7; color: #25692a; }
+        .badge.warn { background: #fde8e8; color: #b3261e; }
+
+        table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+        th, td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); text-align: left; vertical-align: top; }
+        th { background: var(--bg-color); color: var(--primary-color); font-weight: 700; font-size: .8rem; }
+        tr:hover td { background: var(--bg-color); }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .table-scroll { overflow-x: auto; }
+        .muted { color: var(--text-light); font-size: .8rem; }
+
+        .fb-wrap { overflow-x: auto; padding-bottom: 8px; }
+        #fretboard-svg { display: block; width: 100%; min-width: 780px; height: auto; }
+        .fret-info-bar {
+            display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between;
+            background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px;
+            padding: 10px 14px; margin-top: 10px; font-size: .88rem;
+        }
+        .fret-info-bar strong { color: var(--primary-color); }
+        .fret-line { cursor: pointer; }
+        .fret-line:hover { stroke: #ff6b00 !important; stroke-width: 4 !important; }
+
+        details summary { cursor: pointer; font-weight: 700; color: var(--primary-color); padding: 14px 0 6px; font-size: 1.05rem; }
+        .note { font-size: .85rem; color: var(--text-light); margin-top: 10px; line-height: 1.5; }
+        .method { background: var(--bg-color); border-radius: 8px; padding: 10px 14px; font-size: .88rem; color: var(--primary-color); margin: 0 0 14px; line-height: 1.55; }
+
+        @media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1><a href="/" style="color:inherit;text-decoration:none">Saraswati Veena</a></h1>
+    </header>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <a href="/" style="margin-top:8px">&larr; Home</a>
+            <nav aria-label="Main">
+                <h2>Tools</h2>
+                <ul>
+                    <li><a href="/veena-fret-position/">Fret Position &amp; Height Explorer</a></li>
+                    <li><a href="/childveena/" aria-current="page">Child Veena Calculator</a></li>
+                    <!-- More tools will be added here -->
+                </ul>
+                <h2>Apps</h2>
+                <ul>
+                    <li><a href="/apps/">ShrutiBox &amp; Veena Tuner</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="plain">
+            <h1 class="page-title">Child Veena Scale, Fretboard &amp; String Calculator</h1>
+            <p class="page-intro">Compare a full-size veena with a child-size one, see how the 24 frets shrink, and get suggested string gauges. The suggestions start from the string gauges of a real full-size veena (83&nbsp;cm scale, D&#9839; pitch) and keep the same string tension, adjusted for your scale length and shruti.</p>
+
+            <section class="card">
+                <h2>1. Instrument Parameters</h2>
+                <div class="controls-grid">
+                    <div class="control">
+                        <label for="childScale">Child / Custom Scale Length <span class="val" id="childScaleVal">65.0 cm</span></label>
+                        <input type="range" id="childScale" min="56" max="84" step="0.5" value="65">
+                    </div>
+                    <div class="control">
+                        <label for="fullScale">Full-Size Reference Scale <span class="val" id="fullScaleVal">83.0 cm</span></label>
+                        <input type="range" id="fullScale" min="80" max="86" step="0.5" value="83">
+                    </div>
+                    <div class="control">
+                        <label for="shruti">Target Shruti (Sa on string 1)</label>
+                        <select id="shruti">
+                            <option value="146.83">D (2 Kattai) — 146.8 Hz</option>
+                            <option value="155.56" selected>D# (2.5 Kattai) — 155.6 Hz [Standard]</option>
+                            <option value="164.81">E (3 Kattai) — 164.8 Hz</option>
+                            <option value="174.61">F (4 Kattai) — 174.6 Hz</option>
+                            <option value="185.00">F# (4.5 Kattai) — 185.0 Hz</option>
+                            <option value="196.00">G (5 Kattai) — 196.0 Hz</option>
+                        </select>
+                    </div>
+                    <div class="control">
+                        <label for="tensionFeel">String Tension</label>
+                        <select id="tensionFeel">
+                            <option value="0.82" selected>Light (82% of full-size tension)</option>
+                            <option value="0.70">Very light (70% of full-size)</option>
+                            <option value="1.00">Same as full-size (100%)</option>
+                        </select>
+                    </div>
+                    <div class="control">
+                        <label for="refSet">Reference String Set (83 cm, D#)</label>
+                        <select id="refSet">
+                            <option value="us" selected>US veena set (.012 / .018 steel, .0285 / .036 bronze)</option>
+                            <option value="india">Metric set (0.30 / 0.37 mm steel, 0.56 / 0.71 mm wound)</option>
+                        </select>
+                    </div>
+                    <div class="control">
+                        <label for="fretLen">Full-Size Fret Length (all frets equal) <span class="val" id="fretLenVal">59 mm</span></label>
+                        <input type="range" id="fretLen" min="45" max="62" step="1" value="59">
+                    </div>
+                    <div class="control">
+                        <label for="talaLen">Tala String Length <span class="val" id="talaLenVal">85%</span></label>
+                        <input type="range" id="talaLen" min="50" max="100" step="1" value="85">
+                    </div>
+                </div>
+                <div class="presets">
+                    <span>Quick Presets:</span>
+                    <button type="button" onclick="setScale(65)">Child 65 cm (Age 6–8)</button>
+                    <button type="button" onclick="setScale(68)">Junior 68 cm (Age 7–9)</button>
+                    <button type="button" onclick="setScale(70)">3/4 Size 70 cm (Age 7–10)</button>
+                    <button type="button" onclick="setScale(76)">Short Student 76 cm (Age 9–12)</button>
+                    <button type="button" onclick="setScale(83)">Full Size 83 cm (Adult)</button>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>2. Ergonomic Fit &amp; Playability Summary</h2>
+                <div class="stats-grid" id="summaryStats"></div>
+            </section>
+
+            <section class="card">
+                <h2>
+                    <span>3. To-Scale Fretboard Comparison</span>
+                    <span class="muted">Hover or tap any fret to inspect</span>
+                </h2>
+                <div class="fb-wrap">
+                    <svg id="fretboard-svg" viewBox="0 0 960 315" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Full-size and child-size fretboards drawn to the same scale"></svg>
+                </div>
+                <div class="fret-info-bar" id="fretInfo">
+                    <span><strong>Tip:</strong> Hover over any brass fret on either fretboard to compare nut distance and fret-to-fret spacing.</span>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>4. String Gauge Suggestions (Child Scale)</h2>
+                <p class="method">
+                    <strong>Method:</strong> the tension of a string is T = &rho; &pi; d&sup2; L&sup2; f&sup2;, where d is the diameter, L the vibrating length and f the pitch. We first work out the tension of each string in the reference set on a full-size veena at D&#9839;, then solve for the diameter that gives the same tension (times your tension setting) at your scale length and shruti. Strings 1&ndash;2 and the tala strings are plain steel; strings 3&ndash;4 are bronze-wound on a steel core, so their gauge is the overall diameter and their mass per length is lower than a solid wire of the same size (the core is assumed to be 40% of the diameter).
+                </p>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>String</th>
+                                <th>Pitch</th>
+                                <th class="num">Reference set<br>(full size, D#)</th>
+                                <th class="num">Calculated<br>(child)</th>
+                                <th>Nearest available</th>
+                                <th class="num">Tension</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stringTable"></tbody>
+                    </table>
+                </div>
+                <p class="note" id="stringNote"></p>
+            </section>
+
+            <section class="card">
+                <h2>5. Scaled Luthier Body Dimensions</h2>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Dimension</th>
+                                <th class="num">Full Size</th>
+                                <th class="num">Child / Custom</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bodyTable"></tbody>
+                    </table>
+                </div>
+                <p class="note">
+                    * Body dimensions are rough proportional estimates, not measured values. Fret length is the length of each fret wire across the fingerboard; every fret is the same length (no tapered, Mysuru-style widening). Full-size veenas are typically 59&nbsp;mm and rarely exceed 62&nbsp;mm. <strong>Minimum</strong> scales the full-size length by the scale ratio. <strong>Maximum</strong> keeps the full-size length. <strong>Suggested</strong> is a compromise (35% fixed + 65% proportional) because a shorter board can still need room to pull a string sideways for gamakas. The string spacing assumes a 7&nbsp;mm margin beyond each outer string and is an estimate; the 35/65 split is a design rule of thumb, not a measured standard. Weight is estimated as full-size weight &times; (scale ratio)<sup>2.3</sup>; a thin-walled <em>kudam</em> keeps a child veena comfortable for seated play.
+                </p>
+            </section>
+
+            <section class="card">
+                <details>
+                    <summary>6. Full 24-Fret Distance Table (Nut to Fret in cm &amp; Fret Gaps in mm)</summary>
+                    <p class="note">Calculated using 12-tone equal temperament as a luthier layout baseline. Final wax-fret positioning is always fine-tuned by ear to Carnatic <em>swarasthanas</em>.</p>
+                    <div class="table-scroll" style="margin-top:8px">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fret #</th>
+                                    <th>Swara (Approx)</th>
+                                    <th class="num">Full: Nut→Fret</th>
+                                    <th class="num">Full: Gap</th>
+                                    <th class="num">Child: Nut→Fret</th>
+                                    <th class="num">Child: Gap</th>
+                                    <th class="num">Difference</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fullFretTable"></tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+        </main>
+    </div>
+
+    <footer>
+        Copyright © 2024–2026
+        <a href="https://github.com/viswesr" rel="noopener">github.com/viswesr</a>. All rights reserved.
+    </footer>
+
+    <script>
+        const SWARAS = [
+            "R1", "R2/G1", "R3/G2", "G3", "M1", "M2", "P", "D1", "D2/N1", "D3/N2", "N3", "S (Oct 1)",
+            "R1", "R2/G1", "R3/G2", "G3", "M1", "M2", "P", "D1", "D2/N1", "D3/N2", "N3", "S (Oct 2)"
+        ];
+        const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+        // ---- String physics -------------------------------------------------
+        const REF_SA_HZ = 155.56;        // D#3: the pitch the reference gauges are for
+        // Effective density (kg/m^3) such that linear mass = rho * pi/4 * D^2, with D the OVERALL diameter.
+// steel: solid plain steel wire.
+// wound: bronze wrap close-wound on a steel core whose diameter is 40% of the overall diameter:
+//        rho_eff = 7850*0.4^2 + 8800*(pi/4)*(1-0.4^2) ~ 7060.
+//        Checked against published phosphor-bronze guitar string tensions (.030" @ D3 26.7 lb, .036" @ A2 21.4 lb,
+//        .042" @ A2 28.9 lb on 25.4" scale): the model is within about 3%.
+const CORE_RATIO = 0.4;
+const RHO = { steel: 7850, wound: 7850 * CORE_RATIO ** 2 + 8800 * (Math.PI / 4) * (1 - CORE_RATIO ** 2) };
+        const G = 9.80665;
+        const IN = 25.4;                 // mm per inch
+
+        // Reference gauges (mm, overall diameter) for strings 1-7 at 83 cm / D#.
+        // "us": .012 .018 steel, .0285 .036 bronze, tala .012 .011 .010 steel.
+        // "india": 0.30 / 0.37 mm steel, 0.56 / 0.71 mm wound; tala as "us".
+        const TALA_MM = [0.012 * IN, 0.011 * IN, 0.010 * IN];
+        const REF_SETS = {
+            us: [0.012 * IN, 0.018 * IN, 0.0285 * IN, 0.036 * IN, ...TALA_MM],
+            india: [0.30, 0.37, 0.56, 0.71, ...TALA_MM]
+        };
+
+        // ratio = pitch relative to Sa of string 1. Pa is the lower fifth (3/4 Sa).
+        const STRINGS = [
+            { name: "1. Sarani (Sa)", ratio: 1, mat: "steel", tala: false },
+            { name: "2. Panchamam (Pa)", ratio: 0.75, mat: "steel", tala: false },
+            { name: "3. Mandaram (Low Sa)", ratio: 0.5, mat: "wound", tala: false },
+            { name: "4. Anumandaram (Low Pa)", ratio: 0.375, mat: "wound", tala: false },
+            { name: "5. Tala 1 (Sa)", ratio: 1, mat: "steel", tala: true },
+            { name: "6. Tala 2 (Pa)", ratio: 1.5, mat: "steel", tala: true },
+            { name: "7. Tala 3 (High Sa)", ratio: 2, mat: "steel", tala: true }
+        ];
+
+        // Standard Wire Gauge (SWG) diameters in mm, commonly used for veena strings.
+        const SWG = [
+            [36, 0.193], [35, 0.213], [34, 0.234], [33, 0.254], [32, 0.274], [31, 0.295], [30, 0.315],
+            [29, 0.345], [28, 0.376], [27, 0.417], [26, 0.457], [25, 0.508], [24, 0.559], [23, 0.610],
+            [22, 0.711], [21, 0.813], [20, 0.914], [19, 1.016], [18, 1.219]
+        ];
+
+        // Tension in newtons for diameter d (m), length L (m), frequency f (Hz).
+        function tensionN(mat, dM, L, f) {
+            return RHO[mat] * Math.PI * dM * dM * L * L * f * f;
+        }
+        // Diameter (m) for a target tension (N).
+        function diameterM(mat, T, L, f) {
+            return Math.sqrt(T / (RHO[mat] * Math.PI * L * L * f * f));
+        }
+        // Stress in the steel that carries the load: the whole wire, or the core of a wound string.
+        function stressMPa(mat, T, dM) {
+            const d = mat === "wound" ? dM * CORE_RATIO : dM;
+            return T / (Math.PI * d * d / 4) / 1e6;
+        }
+        // Common phosphor-bronze wound sizes (inches) used as substitutes.
+        const WOUND_IN = [0.022, 0.024, 0.026, 0.028, 0.030, 0.032, 0.034, 0.036, 0.038, 0.040, 0.042, 0.044, 0.046, 0.048, 0.050, 0.052, 0.054, 0.056];
+        function nearestWound(mm) {
+            const inch = mm / IN;
+            return WOUND_IN.reduce((a, b) => Math.abs(b - inch) < Math.abs(a - inch) ? b : a);
+        }
+        function nearestSwg(mm) {
+            return SWG.reduce((a, b) => Math.abs(b[1] - mm) < Math.abs(a[1] - mm) ? b : a);
+        }
+        function fmtIn(mm) {
+            return (mm / IN).toFixed(4).replace(/^0/, "");
+        }
+
+        // Distance from the outer string to the end of the fret wire (assumption, used only to
+        // estimate the string spacing at the frets).
+        const FRET_EDGE_MM = 7;
+
+        // ---- Utilities ------------------------------------------------------
+        function freqToNote(freq) {
+            const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+            const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+            const oct = Math.floor(midi / 12) - 1;
+            return `${name}${oct}`;
+        }
+
+        function fretPos(scaleCm, n) {
+            return scaleCm * (1 - Math.pow(2, -n / 12));
+        }
+
+        function setScale(val) {
+            document.getElementById("childScale").value = val;
+            update();
+        }
+
+        function estimateAgeFit(scale) {
+            if (scale < 63) return { age: "5–6 yrs", height: "105–115 cm", note: "Upper frets very tight" };
+            if (scale <= 67) return { age: "6–8 yrs", height: "115–128 cm", note: "Ideal 7-yr-old Child Size" };
+            if (scale <= 72) return { age: "7–10 yrs", height: "125–140 cm", note: "3/4 Junior Size (room to grow)" };
+            if (scale <= 78) return { age: "9–13 yrs", height: "138–155 cm", note: "Short Student Size" };
+            return { age: "13+ / Adult", height: "155+ cm", note: "Full-Size Standard" };
+        }
+
+        // ---- Fretboard drawing ---------------------------------------------
+        function renderFretboard(fullL, childL) {
+            const svg = document.getElementById("fretboard-svg");
+            const leftX = 55;
+            const pxPerCm = 10;
+            const maxCm = Math.max(fullL, childL);
+
+            let html = `
+                <defs>
+                    <linearGradient id="woodGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#6b3e1f"/>
+                        <stop offset="50%" stop-color="#4e2b13"/>
+                        <stop offset="100%" stop-color="#3a1e0b"/>
+                    </linearGradient>
+                </defs>`;
+
+            html += `<line x1="${leftX}" y1="28" x2="${leftX + maxCm * pxPerCm}" y2="28" stroke="#cbbba8" stroke-width="1"/>`;
+            for (let cm = 0; cm <= Math.ceil(maxCm); cm += 5) {
+                const x = leftX + cm * pxPerCm;
+                html += `<line x1="${x}" y1="22" x2="${x}" y2="310" stroke="#efe8de" stroke-width="1"/>`;
+                html += `<text x="${x}" y="17" text-anchor="middle" font-size="11" fill="#6e6055" font-weight="600">${cm} cm</text>`;
+            }
+
+            function drawBoard(scaleCm, yTop, height, label, isChild) {
+                const bridgeX = leftX + scaleCm * pxPerCm;
+                const fretEndX = leftX + fretPos(scaleCm, 24) * pxPerCm + 10;
+
+                html += `<text x="${leftX}" y="${yTop - 8}" font-size="12.5" font-weight="700" fill="${isChild ? '#d35400' : '#2c241e'}">${label} (${scaleCm.toFixed(1)} cm scale)</text>`;
+                html += `<rect x="${leftX}" y="${yTop}" width="${scaleCm * pxPerCm}" height="${height}" rx="4" fill="#f5eadc" stroke="#d5c3ae" stroke-width="1"/>`;
+                html += `<rect x="${leftX}" y="${yTop + 2}" width="${fretEndX - leftX}" height="${height - 4}" rx="3" fill="url(#woodGrad)"/>`;
+
+                for (let s = 0; s < 4; s++) {
+                    const sy = yTop + 14 + s * ((height - 28) / 3);
+                    const sw = 0.8 + s * 0.45;
+                    const col = s < 2 ? "#e0e0e0" : "#d99b52";
+                    html += `<line x1="${leftX}" y1="${sy}" x2="${bridgeX}" y2="${sy}" stroke="${col}" stroke-width="${sw}" opacity="0.85"/>`;
+                }
+
+                html += `<rect x="${leftX - 4}" y="${yTop - 2}" width="6" height="${height + 4}" rx="1" fill="#1f1812"/>`;
+                html += `<text x="${leftX - 10}" y="${yTop + height / 2 + 4}" text-anchor="end" font-size="10" font-weight="700" fill="#5c3317">NUT</text>`;
+
+                html += `<rect x="${bridgeX - 3}" y="${yTop - 3}" width="7" height="${height + 6}" rx="2" fill="#d4af37" stroke="#7a5b10" stroke-width="1"/>`;
+                html += `<text x="${bridgeX + 8}" y="${yTop + height / 2 + 4}" font-size="10" font-weight="700" fill="#7a5b10">BRIDGE</text>`;
+
+                for (let n = 1; n <= 24; n++) {
+                    const x = leftX + fretPos(scaleCm, n) * pxPerCm;
+                    const isOct = (n === 12 || n === 24);
+                    const stroke = isOct ? "#ffd54f" : "#d4af37";
+                    const sw = isOct ? 3.2 : 2.1;
+                    html += `<line class="fret-line" x1="${x}" y1="${yTop + 2}" x2="${x}" y2="${yTop + height - 2}" stroke="${stroke}" stroke-width="${sw}" onmouseenter="showFret(${n})" onclick="showFret(${n})"/>`;
+                    if (n === 1 || n === 3 || n === 5 || n === 7 || n === 12 || n === 19 || n === 24) {
+                        html += `<text x="${x}" y="${yTop + height + 13}" text-anchor="middle" font-size="9.5" font-weight="${isOct ? '700' : '500'}" fill="${isOct ? '#d35400' : '#6e6055'}">${n}</text>`;
+                    }
+                }
+            }
+
+            drawBoard(fullL, 58, 78, "Full-Size Reference Veena", false);
+            drawBoard(childL, 192, 68, "Child / Custom Veena", true);
+
+            svg.innerHTML = html;
+        }
+
+        function showFret(n) {
+            const fullL = parseFloat(document.getElementById("fullScale").value);
+            const childL = parseFloat(document.getElementById("childScale").value);
+            const fPos = fretPos(fullL, n);
+            const fGap = (fPos - fretPos(fullL, n - 1)) * 10;
+            const cPos = fretPos(childL, n);
+            const cGap = (cPos - fretPos(childL, n - 1)) * 10;
+
+            document.getElementById("fretInfo").innerHTML = `
+                <span><strong>Fret #${n}</strong> (${SWARAS[n - 1]})</span>
+                <span><strong>Full (${fullL} cm):</strong> ${fPos.toFixed(2)} cm from nut | Gap: ${fGap.toFixed(1)} mm</span>
+                <span><strong>Child (${childL} cm):</strong> ${cPos.toFixed(2)} cm from nut | Gap: ${cGap.toFixed(1)} mm</span>
+                <span><strong>Reduction:</strong> ${(fPos - cPos).toFixed(2)} cm closer</span>`;
+        }
+
+        // ---- String table ---------------------------------------------------
+        function renderStrings(fullL, childL, saFreq, feel, talaFrac, setKey) {
+            const refMm = REF_SETS[setKey];
+            let html = "";
+            let warnCount = 0;
+
+            STRINGS.forEach((s, i) => {
+                const lenFactor = s.tala ? talaFrac : 1;
+                const refL = (fullL / 100) * lenFactor;
+                const newL = (childL / 100) * lenFactor;
+                const refF = REF_SA_HZ * s.ratio;
+                const newF = saFreq * s.ratio;
+
+                const dRef = refMm[i] / 1000;
+                const tRef = tensionN(s.mat, dRef, refL, refF);   // tension of the real reference string
+                const tNew = tRef * feel;
+                const dNew = diameterM(s.mat, tNew, newL, newF);
+                const dNewMm = dNew * 1000;
+                const near = nearestSwg(dNewMm);
+                const stress = stressMPa(s.mat, tNew, dNew);
+                const limit = 1300;                               // MPa in the steel, conservative working stress
+                const high = stress > limit;
+                if (high) warnCount++;
+
+                const nearText = s.mat === "steel"
+                    ? `${fmtIn(Math.round(dNewMm / IN * 1000) / 1000 * IN)}" plain steel (SWG ${near[0]})`
+                    : `.${String(Math.round(nearestWound(dNewMm) * 1000)).padStart(3, "0")}" bronze-wound`;
+
+                html += `
+                    <tr>
+                        <td><strong>${s.name}</strong><br><span class="muted">${s.mat === "steel" ? "plain steel" : "bronze-wound"}${s.tala ? ", tala" : ""}</span></td>
+                        <td>${freqToNote(newF)}<br><span class="muted">${newF.toFixed(1)} Hz</span></td>
+                        <td class="num">${fmtIn(refMm[i])}" / ${refMm[i].toFixed(2)} mm<br><span class="muted">${(tRef / G).toFixed(1)} kg</span></td>
+                        <td class="num"><strong>${fmtIn(dNewMm)}" / ${dNewMm.toFixed(2)} mm</strong></td>
+                        <td>${nearText}</td>
+                        <td class="num">${(tNew / G).toFixed(1)} kg<br><span class="badge ${high ? 'warn' : 'ok'}">${high ? 'High stress' : 'OK'}</span></td>
+                    </tr>`;
+            });
+            document.getElementById("stringTable").innerHTML = html;
+
+            document.getElementById("stringNote").innerHTML =
+                `Reference tensions are calculated from the reference gauges at ${fullL.toFixed(1)} cm and ${REF_SA_HZ} Hz (D&#9839;). ` +
+                `Tala strings are assumed to vibrate over ${Math.round(talaFrac * 100)}% of the scale length; measure yours and adjust the slider. ` +
+                `"High stress" means the steel (the core, for wound strings) runs above 1300 MPa, so a different gauge or a lower shruti is safer. ` +
+                `Real sets vary by maker, so treat these as a starting point and test one string at a time.` +
+                (warnCount ? ` <strong>${warnCount} string(s) flagged.</strong>` : "");
+        }
+
+        // ---- Main update ----------------------------------------------------
+        function update() {
+            const fullL = parseFloat(document.getElementById("fullScale").value);
+            const childL = parseFloat(document.getElementById("childScale").value);
+            const saFreq = parseFloat(document.getElementById("shruti").value);
+            const feel = parseFloat(document.getElementById("tensionFeel").value);
+            const talaFrac = parseFloat(document.getElementById("talaLen").value) / 100;
+            const setKey = document.getElementById("refSet").value;
+
+            document.getElementById("fullScaleVal").textContent = `${fullL.toFixed(1)} cm`;
+            document.getElementById("childScaleVal").textContent = `${childL.toFixed(1)} cm`;
+            document.getElementById("talaLenVal").textContent = `${Math.round(talaFrac * 100)}%`;
+
+            const ratio = childL / fullL;
+            const fit = estimateAgeFit(childL);
+
+            const stretch13 = fretPos(childL, 3) - fretPos(childL, 1);
+            const oct1 = fretPos(childL, 12);
+            const gap24 = (fretPos(childL, 24) - fretPos(childL, 23)) * 10;
+            const gapOk = gap24 >= 9.5;
+
+            document.getElementById("summaryStats").innerHTML = `
+                <div class="stat">
+                    <div class="label">Scale Ratio</div>
+                    <div class="big">${(ratio * 100).toFixed(1)}%</div>
+                    <div class="sub">${fit.note}</div>
+                </div>
+                <div class="stat">
+                    <div class="label">Suggested Child Fit</div>
+                    <div class="big">${fit.age}</div>
+                    <div class="sub">Height ~${fit.height}</div>
+                </div>
+                <div class="stat">
+                    <div class="label">1st → 3rd Fret Stretch</div>
+                    <div class="big">${stretch13.toFixed(2)} cm</div>
+                    <div class="sub">Full size: ${(fretPos(fullL, 3) - fretPos(fullL, 1)).toFixed(2)} cm</div>
+                </div>
+                <div class="stat">
+                    <div class="label">1st Octave Reach (12th)</div>
+                    <div class="big">${oct1.toFixed(1)} cm</div>
+                    <div class="sub">Full size: ${(fullL / 2).toFixed(1)} cm</div>
+                </div>
+                <div class="stat" id="fretLenStat"></div>
+                <div class="stat">
+                    <div class="label">23rd → 24th Fret Gap</div>
+                    <div class="big">${gap24.toFixed(1)} mm</div>
+                    <div class="sub"><span class="badge ${gapOk ? 'ok' : 'warn'}">${gapOk ? 'Playable' : 'Tight (<9.5 mm)'}</span></div>
+                </div>`;
+
+            renderStrings(fullL, childL, saFreq, feel, talaFrac, setKey);
+
+            // ---- Fret length (length of each fret wire across the fingerboard; all frets equal) ----
+            const fullFret = parseFloat(document.getElementById("fretLen").value);
+            document.getElementById("fretLenVal").textContent = `${fullFret} mm`;
+            const fretMin = fullFret * ratio;                          // pure proportional scaling
+            const fretSug = fullFret * (0.35 + 0.65 * ratio);          // compromise: keeps room for gamakas
+            const fretMax = fullFret;                                  // same as full size
+            const spacing = len => (len - 2 * FRET_EDGE_MM) / 3;       // gap between the 4 main strings
+            document.getElementById("fretLenStat").innerHTML = `
+                <div class="label">Fret Length (all frets equal)</div>
+                <div class="big">${fretSug.toFixed(0)} mm</div>
+                <div class="sub">Range ${fretMin.toFixed(0)}–${fretMax.toFixed(0)} mm &middot; full size ${fullFret} mm</div>`;
+
+            const bodyRows = [
+                ["Scale Length (Nut→Bridge)", `${fullL.toFixed(1)} cm`, `${childL.toFixed(1)} cm`],
+                ["Overall Instrument Length", `~145 cm`, `~${Math.round(145 * ratio)} cm`],
+                ["Kudam (Resonator) Diameter", `~36.0 cm`, `~${(36 * ratio).toFixed(1)} cm`],
+                ["Kudam Height", `~25.0 cm`, `~${(25 * ratio).toFixed(1)} cm`],
+                ["Fret Length: minimum (proportional)", `${fullFret} mm`, `${fretMin.toFixed(1)} mm &middot; strings ${spacing(fretMin).toFixed(1)} mm apart`],
+                ["Fret Length: suggested", `${fullFret} mm`, `${fretSug.toFixed(1)} mm &middot; strings ${spacing(fretSug).toFixed(1)} mm apart`],
+                ["Fret Length: maximum (same as full size)", `${fullFret} mm`, `${fretMax.toFixed(1)} mm &middot; strings ${spacing(fretMax).toFixed(1)} mm apart`],
+                ["Estimated Weight", `~8.0 kg`, `~${(8.0 * Math.pow(ratio, 2.3)).toFixed(1)} kg`]
+            ];
+            document.getElementById("bodyTable").innerHTML = bodyRows.map(r => `
+                <tr><td><strong>${r[0]}</strong></td><td class="num">${r[1]}</td><td class="num" style="color:var(--accent-color);font-weight:700">${r[2]}</td></tr>`).join("");
+
+            let ftHtml = "";
+            for (let n = 1; n <= 24; n++) {
+                const fP = fretPos(fullL, n), fG = (fP - fretPos(fullL, n - 1)) * 10;
+                const cP = fretPos(childL, n), cG = (cP - fretPos(childL, n - 1)) * 10;
+                const bold = (n === 12 || n === 24) ? 'style="background:rgba(211,84,0,.08);font-weight:700"' : '';
+                ftHtml += `
+                    <tr ${bold}>
+                        <td>${n}</td>
+                        <td>${SWARAS[n - 1]}</td>
+                        <td class="num">${fP.toFixed(2)} cm</td>
+                        <td class="num">${fG.toFixed(1)} mm</td>
+                        <td class="num">${cP.toFixed(2)} cm</td>
+                        <td class="num">${cG.toFixed(1)} mm</td>
+                        <td class="num">-${(fP - cP).toFixed(2)} cm</td>
+                    </tr>`;
+            }
+            document.getElementById("fullFretTable").innerHTML = ftHtml;
+
+            renderFretboard(fullL, childL);
+        }
+
+        ["childScale", "fullScale", "shruti", "tensionFeel", "refSet", "talaLen", "fretLen"].forEach(id => {
+            document.getElementById(id).addEventListener("input", update);
+        });
+        update();
+    </script>
+</body>
+
+</html>
